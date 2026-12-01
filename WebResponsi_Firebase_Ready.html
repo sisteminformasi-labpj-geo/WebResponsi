@@ -1,0 +1,3225 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsi Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FFFFFF; --panel:#FFFFFF; --surface:#EAEFEF; --text:#1E293B; --muted:#64748B; --line:#DCE5E9;
+  --accent:#073C5E;
+  --live:#073C5E;
+  --wait:#5B7E95;
+  --err:#B4493F; --r:.85rem;
+  --shadow:0 1px 3px rgba(7,60,94,.045),0 5px 18px rgba(7,60,94,.045);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+  font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+/* Semua ukuran memakai rem; rem mengikuti viewport dengan batas minimum dan maksimum. */
+html{font-size:clamp(13px,min(1.5vh,.8vw),20px)}
+html,body,#app{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--text)}
+body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.app-shell{width:100%;height:100%;min-height:0}
+.view-screen[hidden],#operatorView[hidden]{display:none!important}
+.num{font-variant-numeric:tabular-nums}
+.dashboard{width:100%;height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(8px,1.2vh,16px);padding:clamp(10px,1.6vh,22px) clamp(12px,1.6vw,28px)}
+
+header{display:flex;justify-content:space-between;align-items:center;gap:1rem;min-width:0}
+.hl{min-width:0}
+.eyebrow{font-size:.85rem;font-weight:500;color:var(--muted)}
+#title{font-size:1.6rem;font-weight:600;line-height:1.15;letter-spacing:-.015em;overflow-wrap:anywhere}
+.hr{display:flex;align-items:center;gap:1.1rem;flex:none;font-size:.9rem;color:var(--muted)}
+.tm{text-align:right}
+#clock{font-size:1.7rem;font-weight:500;line-height:1.1;letter-spacing:-.01em;color:var(--text)}
+#conn{display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
+#conn::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--wait);transition:background-color 200ms var(--ease-out)}
+#conn[data-s=ok]::before{background:var(--live)}
+#conn[data-s=bad]::before{background:var(--err)}
+button{font:inherit;font-weight:600;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:.42rem .8rem;cursor:pointer;white-space:nowrap;
+  transition:transform 120ms var(--ease-out),border-color 120ms var(--ease-out),background-color 120ms var(--ease-out),color 120ms var(--ease-out)}
+button:disabled{opacity:.42;cursor:not-allowed;transform:none}
+button:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){button:hover{border-color:var(--accent);color:var(--accent)}}
+.mode-button{background:var(--accent);border-color:var(--accent);color:#FFFFFF;padding:.48rem .9rem;box-shadow:0 2px 7px rgba(7,60,94,.12)}
+.mode-button:hover{background:var(--wait)!important;border-color:var(--wait)!important;color:#FFFFFF!important}
+#fs{padding:.42rem .75rem}
+
+/* Panel 40:60 */
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(8px,1vw,16px);min-width:0;min-height:0}
+.panel{--edge:var(--live);min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:.8rem;background:var(--panel);
+  border:1px solid var(--line);border-left:4px solid var(--edge);border-radius:1rem;box-shadow:var(--shadow);
+  padding:clamp(10px,1.4vh,20px) clamp(12px,1.2vw,22px)}
+main>.panel:last-child{--edge:var(--wait)}
+.label{display:flex;align-items:center;gap:.5rem;font-size:.85rem;font-weight:600;letter-spacing:.1em;color:var(--muted)}
+.label::before{content:"";width:.5rem;height:.5rem;border-radius:50%;background:var(--edge)}
+
+.cards{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.cards.row{flex-direction:row}
+.card{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column;gap:.55rem;overflow:hidden}
+.cards.multi .card+.card{margin-top:.9rem;padding-top:.9rem;border-top:1px solid var(--line)}
+.cards.row .card+.card{margin-left:1.2rem;padding-left:1.2rem;border-left:1px solid var(--line)}
+
+/* Judul, ruangan, dan countdown masing-masing punya baris sendiri agar tidak bertabrakan. */
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:.15rem .8rem;background:var(--surface);border-radius:var(--r);padding:.7rem .9rem}
+.grp{font-size:2.4rem;font-weight:600;line-height:1.05;letter-spacing:-.02em;color:var(--accent);overflow-wrap:anywhere}
+.ses{font-size:1rem;font-weight:500;color:var(--muted);white-space:nowrap}
+.meta{grid-column:1/-1;font-size:1.1rem;line-height:1.3;color:var(--muted);overflow-wrap:anywhere}
+.meta b{font-weight:500;color:var(--text)}
+.cd{grid-column:1/-1;display:flex;align-items:baseline;flex-wrap:wrap;gap:.2rem .6rem;margin-top:.25rem}
+.cd small{font-size:.9rem;color:var(--muted)}
+.count{font-size:2.1rem;font-weight:500;line-height:1;letter-spacing:-.01em;white-space:nowrap;color:var(--live)}
+.cards.multi .head{padding:.5rem .75rem}
+.cards.multi .grp{font-size:1.7rem}
+.cards.multi .count{font-size:1.5rem}
+.cards.multi .meta{font-size:1rem}
+
+.pghead{display:flex;justify-content:space-between;gap:.8rem;font-size:.9rem;font-weight:500;color:var(--muted);border-top:1px solid var(--line);padding-top:.55rem}
+.names{flex:1 1 0;min-width:0;min-height:0;overflow:hidden;list-style:none;padding:0;
+  column-count:var(--c,1);column-gap:1.6rem;column-fill:balance;font-size:calc(1.35rem*var(--fs,1));
+  transition:opacity 200ms var(--ease-out)}
+.names.fade{opacity:0}
+.names li{break-inside:avoid;display:flex;gap:.6em;line-height:1.25;padding:.1em 0;overflow-wrap:anywhere}
+.names .no{flex:none;min-width:2.2em;text-align:right;color:var(--muted)}
+.empty{margin:auto;text-align:center;font-size:1.4rem;color:var(--muted)}
+
+#queue{flex:none;max-height:7rem;overflow:hidden;border-top:1px solid var(--line);padding-top:.6rem;font-size:1rem;color:var(--muted)}
+#queue:empty{display:none}
+#queue .t{font-size:.8rem;font-weight:600;letter-spacing:.1em;margin-bottom:.25rem}
+#queue .items{display:flex;flex-wrap:wrap;gap:.2rem 1.6rem}
+#queue .items span{white-space:nowrap}
+#queue b{font-weight:500;color:var(--text)}
+#queue .plain{overflow-wrap:anywhere}
+
+footer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1rem;font-size:.85rem;color:var(--muted)}
+#banner{color:var(--err);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55vw}
+#lastSync{text-align:right}
+@media (prefers-reduced-motion:reduce){.names,button,#conn::before{transition:none}}
+
+
+/* ===================== DUAL VIEW / OPERATOR MODE ===================== */
+#practitionerView{background:var(--bg)}
+#practitionerView header{padding-bottom:.15rem}
+#practitionerView .eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--wait)}
+#title{color:var(--accent)}
+#clock{font-weight:700;color:var(--accent)}
+#conn{font-weight:600}
+.panel{border-radius:1rem}
+.head{border:1px solid rgba(91,126,149,.12);border-radius:.85rem}
+.grp{color:var(--accent)}
+.count{color:var(--accent);font-weight:700}
+.pghead{border-color:var(--line)}
+#queue{border-color:var(--line)}
+footer{align-items:center}
+
+.operator-view{
+  width:100%;height:100vh;height:100dvh;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(10px,1.5vh,20px);padding:clamp(14px,2vh,26px) clamp(16px,2vw,34px);
+  background:#FFFFFF;color:var(--text)
+}
+.operator-header{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;min-width:0}
+.operator-brand{min-width:0}
+.operator-kicker{font-size:.72rem;font-weight:800;letter-spacing:.16em;color:var(--wait);text-transform:uppercase}
+.operator-title{font-size:clamp(1.45rem,2.5vw,2.25rem);font-weight:800;line-height:1.08;letter-spacing:-.045em;color:var(--accent);margin-top:.22rem}
+.operator-subtitle{font-size:.84rem;color:var(--muted);margin-top:.35rem}
+.operator-head-actions{display:flex;align-items:center;justify-content:flex-end;gap:.65rem;flex-wrap:wrap}
+.op-status{display:inline-flex;align-items:center;gap:.45rem;padding:.45rem .75rem;border:1px solid var(--line);border-radius:99px;background:#FFFFFF;color:var(--muted);font-size:.76rem;font-weight:700;white-space:nowrap}
+.op-status::before{content:"";width:.48rem;height:.48rem;border-radius:50%;background:var(--wait)}
+.op-status[data-state="ready"]::before{background:#21845B}
+.op-status[data-state="empty"]::before{background:var(--err)}
+.operator-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(300px,.85fr);gap:clamp(12px,1.4vw,22px);min-height:0;min-width:0}
+.operator-panel{min-width:0;min-height:0;overflow:hidden;background:#FFFFFF;border:1px solid var(--line);border-radius:1.1rem;box-shadow:var(--shadow);padding:clamp(14px,1.7vw,26px)}
+.operator-main-panel{display:flex;flex-direction:column;gap:clamp(10px,1.4vh,18px)}
+.op-selection-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:1rem}
+.op-field{display:flex;flex-direction:column;gap:.42rem;min-width:0}
+.op-field label{font-size:.72rem;letter-spacing:.1em;font-weight:800;color:var(--muted);text-transform:uppercase}
+#opPositionSelect{width:100%;min-width:0;padding:.72rem .85rem;border:1px solid var(--line);border-radius:.75rem;background:var(--surface);color:var(--text);font:inherit;font-size:.9rem;font-weight:600;outline:none}
+#opPositionSelect:focus{border-color:var(--wait);box-shadow:0 0 0 3px rgba(91,126,149,.12)}
+.op-position-summary{font-size:.78rem;color:var(--muted);text-align:right;max-width:15rem;line-height:1.45}
+.op-timer-stage{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:var(--surface);border:1px solid rgba(91,126,149,.12);border-radius:1rem;padding:clamp(14px,2vh,28px) 1rem;position:relative;overflow:hidden}
+.op-timer-stage::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--accent)}
+.op-timer-caption{font-size:.72rem;letter-spacing:.18em;font-weight:800;color:var(--wait);text-transform:uppercase}
+#opTimer{font-size:clamp(5rem,16vh,10.5rem);font-weight:800;line-height:1;letter-spacing:-.065em;font-variant-numeric:tabular-nums;color:var(--accent);margin:.35rem 0 .55rem;white-space:nowrap}
+#opPhaseName{font-size:clamp(1.08rem,2vw,1.75rem);font-weight:800;letter-spacing:-.025em;color:var(--accent);text-transform:uppercase;overflow-wrap:anywhere}
+#opPhaseDetail{font-size:.85rem;font-weight:600;color:var(--muted);margin-top:.35rem}
+.op-next-card{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.8rem;background:#FFFFFF}
+.op-next-copy{min-width:0}
+.op-next-label{font-size:.65rem;letter-spacing:.13em;font-weight:800;color:var(--wait);text-transform:uppercase}
+#opNextUp{font-size:.9rem;font-weight:700;color:var(--text);margin-top:.2rem;overflow-wrap:anywhere}
+.op-next-time{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.op-progress-block{display:flex;flex-direction:column;gap:.45rem}
+.op-progress-head{display:flex;justify-content:space-between;gap:.8rem;font-size:.72rem;font-weight:700;color:var(--muted)}
+.op-progress-track{height:9px;background:#EAEFEF;border-radius:99px;overflow:hidden}
+#opProgressBar{height:100%;width:0%;border-radius:inherit;background:var(--accent);transition:width .18s linear}
+.op-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.op-controls button{min-height:2.55rem;padding:.55rem .55rem;font-size:.78rem}
+#opStartPause{background:var(--accent);border-color:var(--accent);color:#FFFFFF;grid-column:span 1}
+#opStartPause:hover{background:var(--wait)!important;border-color:var(--wait)!important;color:#FFFFFF!important}
+#opTestSound{border-color:rgba(91,126,149,.42);color:var(--accent)}
+.op-notice{min-height:1.1rem;font-size:.72rem;color:var(--muted);text-align:center}
+.operator-timeline-panel{display:flex;flex-direction:column;gap:.75rem}
+.op-timeline-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem}
+.op-timeline-title{font-size:1rem;font-weight:800;color:var(--accent)}
+.op-timeline-subtitle{font-size:.74rem;color:var(--muted);margin-top:.18rem}
+.op-timeline-count{font-size:.72rem;font-weight:800;color:var(--wait);background:var(--surface);border-radius:99px;padding:.35rem .6rem;white-space:nowrap}
+#opTimeline{list-style:none;padding:0;margin:0;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.42rem;scrollbar-width:thin;scrollbar-color:#B8C8D0 transparent}
+.op-step{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;align-items:center;gap:.65rem;padding:.65rem .7rem;border:1px solid transparent;border-radius:.75rem;background:#FFFFFF;min-width:0}
+.op-step-index{width:1.8rem;height:1.8rem;display:grid;place-items:center;border-radius:.6rem;background:var(--surface);color:var(--muted);font-size:.72rem;font-weight:800;font-variant-numeric:tabular-nums}
+.op-step-copy{min-width:0}
+.op-step-name{font-size:.78rem;font-weight:800;color:var(--text);overflow-wrap:anywhere}
+.op-step-detail{font-size:.68rem;color:var(--muted);margin-top:.12rem;overflow-wrap:anywhere}
+.op-step-time{font-size:.72rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.op-step.active{background:#EAF1F5;border-color:var(--wait);box-shadow:inset 3px 0 0 var(--accent)}
+.op-step.active .op-step-index{background:var(--accent);color:#FFFFFF}
+.op-step.active .op-step-name{color:var(--accent)}
+.op-step.done{opacity:.56}
+.op-step.done .op-step-index{background:#E5F1EB;color:#26714C}
+.op-timeline-empty{padding:1rem;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.5}
+.operator-footer{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-size:.72rem;color:var(--muted)}
+.operator-footer strong{color:var(--accent);font-weight:800}
+
+@media (max-width:900px){
+  .operator-view{gap:12px}
+  .operator-layout{grid-template-columns:minmax(0,1.2fr) minmax(260px,.8fr)}
+  #opTimer{font-size:clamp(4.6rem,14vh,8rem)}
+  .operator-panel{padding:14px}
+}
+@media (max-width:700px){
+  html,body,#app{height:auto;min-height:100%;overflow-x:hidden;overflow-y:auto}
+  .app-shell{height:auto;min-height:100dvh}
+  #practitionerView{height:auto;min-height:100dvh;overflow:visible;grid-template-rows:auto auto auto;padding:16px;gap:14px}
+  #practitionerView>header{flex-wrap:wrap;align-items:flex-start}
+  #practitionerView .hr{flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;gap:.55rem}
+  #practitionerView .tm{margin-left:auto}
+  #practitionerView main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(230px,auto) minmax(260px,auto);min-height:0}
+  #practitionerView .panel{min-height:260px}
+  #practitionerView footer{grid-template-columns:minmax(0,1fr);gap:.35rem;align-items:start;padding-bottom:.25rem}
+  #banner{max-width:100%;text-align:left}
+  #lastSync{text-align:left}
+  .operator-view{height:auto;min-height:100dvh;overflow:visible;grid-template-rows:auto auto auto;padding:16px;gap:14px}
+  .operator-header{align-items:flex-start;flex-direction:column}
+  .operator-head-actions{width:100%;justify-content:space-between}
+  .operator-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto}
+  .operator-main-panel{min-height:620px}
+  .operator-timeline-panel{min-height:360px}
+  .op-timer-stage{min-height:260px}
+  #opTimer{font-size:clamp(5rem,20vw,8rem)}
+  .operator-footer{align-items:flex-start;flex-direction:column;gap:.25rem;padding-bottom:.3rem}
+}
+@media (max-width:420px){
+  #practitionerView .hr{gap:.4rem}
+  #practitionerView #conn{order:0;width:100%}
+  #practitionerView .tm{margin-left:auto}
+  .op-selection-row{grid-template-columns:minmax(0,1fr)}
+  .op-position-summary{text-align:left;max-width:none}
+  .op-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #opStartPause{grid-column:span 2}
+  #opTimer{font-size:4.8rem}
+}
+@media (prefers-reduced-motion:reduce){#opProgressBar,.op-step,button{transition:none!important}}
+
+
+
+/* ===================== DENAH RUANGAN / LAYOUT MEJA ===================== */
+.layout-view{
+  width:100%;height:100vh;height:100dvh;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(10px,1.5vh,20px);
+  padding:clamp(14px,2vh,26px) clamp(16px,2vw,34px);
+  background:#FFFFFF;color:var(--text)
+}
+.layout-heading{min-width:0}
+.layout-eyebrow{font-size:.72rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--wait)}
+.layout-title{font-size:clamp(1.5rem,2.5vw,2.2rem);line-height:1.12;letter-spacing:-.045em;font-weight:800;color:var(--accent);margin-top:.2rem}
+.layout-description{font-size:.84rem;color:var(--muted);margin-top:.4rem}
+.layout-header{display:flex;align-items:center;justify-content:space-between;gap:1.2rem;min-width:0}
+.layout-actions{display:flex;align-items:center;justify-content:flex-end;gap:.6rem;flex-wrap:wrap}
+.layout-main{display:flex;min-width:0;min-height:0}
+.layout-canvas{
+  display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;gap:.85rem;
+  padding:clamp(13px,1.5vw,22px);background:#FFFFFF;
+  border:1px solid var(--line);border-radius:1.1rem;box-shadow:var(--shadow)
+}
+.layout-canvas-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.layout-canvas-title{font-size:.95rem;font-weight:800;color:var(--accent)}
+.layout-canvas-subtitle{font-size:.72rem;color:var(--muted);margin-top:.18rem}
+.layout-count{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .68rem;border-radius:99px;
+  background:#EAEFEF;border:1px solid #DCE5E9;color:var(--accent);font-size:.7rem;font-weight:800;white-space:nowrap}
+.layout-count::before{content:"";width:.42rem;height:.42rem;border-radius:50%;background:var(--wait)}
+.room-wrap{flex:1;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+  padding:.2rem .15rem .55rem;scrollbar-width:thin;scrollbar-color:#B8C8D0 transparent}
+.room{
+  display:grid;grid-template-columns:42px repeat(11,minmax(55px,1fr));
+  grid-template-rows:30px repeat(8,65px);gap:8px;min-width:850px;width:100%;max-width:1200px;margin:0 auto
+}
+.axis{display:flex;align-items:center;justify-content:center;color:#718096;font-size:12px;font-weight:800}
+.floor{background:#F6F9FB;border:1px solid #EDF2F5;border-radius:9px}
+.table-area{
+  background:#EAEFEF;border:1px solid #CAD8E0;border-radius:13px;
+  display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:5px;padding:5px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85)
+}
+.pos{
+  background:#073C5E;color:#FFFFFF;border:1px solid rgba(255,255,255,.2);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.015em;
+  box-shadow:0 2px 5px rgba(7,60,94,.12)
+}
+.operator{
+  background:#5B7E95;color:#FFFFFF;border:1px solid rgba(7,60,94,.12);border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.08em;
+  writing-mode:vertical-rl;transform:rotate(180deg);box-shadow:0 2px 6px rgba(7,60,94,.12)
+}
+.door{
+  background:#E8F1F6;color:#073C5E;border:1px dashed #5B7E95;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.04em
+}
+.layout-legend{
+  display:flex;gap:1rem 1.5rem;flex-wrap:wrap;align-items:center;padding:.8rem 1rem;
+  background:#FFFFFF;border:1px solid var(--line);border-radius:.85rem
+}
+.layout-legend-item{display:flex;align-items:center;gap:.5rem;color:var(--muted);font-size:.72rem;font-weight:600}
+.layout-dot{width:11px;height:11px;border-radius:4px;flex:none}
+.layout-dot-area{background:#EAEFEF;border:1px solid #CAD8E0}
+.layout-dot-pos{background:#073C5E}
+.layout-dot-operator{background:#5B7E95}
+.layout-dot-door{background:#E8F1F6;border:1px dashed #5B7E95}
+.layout-footer{display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--muted);font-size:.7rem}
+.layout-footer strong{color:var(--accent);font-weight:800}
+
+@media(max-width:700px){
+  .layout-view{height:auto;min-height:100dvh;overflow:visible;grid-template-rows:auto minmax(560px,auto) auto;padding:16px;gap:14px}
+  .layout-header{align-items:flex-start;flex-direction:column}
+  .layout-actions{width:100%;justify-content:flex-start}
+  .layout-canvas{min-height:590px;padding:12px}
+  .layout-canvas-head{align-items:flex-start}
+  .room-wrap{min-height:0}
+  .layout-footer{align-items:flex-start;flex-direction:column;gap:.25rem;padding-bottom:.3rem}
+}
+@media(max-width:420px){
+  .layout-count{font-size:.64rem}
+  .layout-legend{gap:.7rem 1rem}
+}
+
+
+
+/* ===================== VIEWPORT-FIT MODE / TANPA SCROLL HALAMAN ===================== */
+html{font-size:clamp(11px,min(1.35vh,.75vw),18px);height:100%;overflow:hidden}
+html,body,#app{width:100%;height:100%;min-height:0;overflow:hidden}
+body{overscroll-behavior:none}
+.app-shell{height:100dvh;min-height:0;overflow:hidden}
+.view-screen{width:100%;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+.view-screen[hidden]{display:none!important}
+
+/* Halaman pertama: denah peserta. */
+.layout-view{
+  height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;
+  grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(7px,1.1vh,14px);
+  padding:clamp(9px,1.35vh,18px) clamp(12px,1.4vw,24px);
+}
+.layout-header{min-height:0;align-items:center}
+.layout-heading{min-width:0}
+.layout-eyebrow{font-size:clamp(.62rem,.75vw,.74rem)}
+.layout-title{font-size:clamp(1.2rem,2.15vw,2rem);margin-top:.12rem}
+.layout-description{font-size:clamp(.68rem,.82vw,.82rem);margin-top:.25rem}
+.layout-actions{flex-wrap:nowrap;gap:.45rem}
+.layout-actions button{font-size:clamp(.66rem,.75vw,.8rem);padding:.43rem .7rem}
+.layout-main{min-height:0;overflow:hidden}
+.layout-canvas{min-height:0;overflow:hidden;gap:clamp(5px,.7vh,10px);padding:clamp(8px,.9vw,14px)}
+.layout-canvas-head{flex:none}
+.layout-canvas-title{font-size:clamp(.75rem,.9vw,.95rem)}
+.layout-canvas-subtitle{font-size:clamp(.62rem,.7vw,.72rem)}
+.layout-count{font-size:clamp(.6rem,.68vw,.7rem);padding:.3rem .55rem}
+.room-wrap{
+  display:grid;place-items:center;flex:1 1 auto;min-width:0;min-height:0;
+  overflow:hidden;padding:0;overscroll-behavior:none;
+}
+.room{
+  width:min(100%,1200px);height:100%;max-width:1200px;min-width:0;min-height:0;margin:0 auto;
+  grid-template-columns:clamp(23px,2.8vw,40px) repeat(11,minmax(0,1fr));
+  grid-template-rows:clamp(17px,2.3vh,28px) repeat(8,minmax(0,1fr));
+  gap:clamp(3px,.42vw,7px);
+}
+.axis{font-size:clamp(7px,.72vw,11px)}
+.floor{border-radius:clamp(4px,.5vw,8px)}
+.table-area{min-width:0;min-height:0;gap:clamp(2px,.3vw,5px);padding:clamp(2px,.3vw,5px);border-radius:clamp(6px,.7vw,12px)}
+.pos{min-width:0;min-height:0;padding:0 1px;border-radius:clamp(4px,.45vw,7px);font-size:clamp(7px,min(.9vw,1.25vh),12px);letter-spacing:0;white-space:nowrap}
+.operator{font-size:clamp(7px,.7vw,10px);border-radius:clamp(5px,.55vw,9px)}
+.door{font-size:clamp(7px,.7vw,10px);border-radius:clamp(5px,.55vw,9px)}
+.layout-legend{flex:none;gap:.45rem 1.15rem;padding:.45rem .7rem;border-radius:.7rem}
+.layout-legend-item{font-size:clamp(.61rem,.7vw,.72rem);gap:.38rem}
+.layout-dot{width:9px;height:9px}
+.layout-footer{font-size:clamp(.58rem,.66vw,.68rem);min-height:0}
+
+/* Semua tampilan lain juga dibatasi pada viewport; daftar timeline tetap boleh scroll di dalam panelnya. */
+#practitionerView,.operator-view{height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+.operator-view{grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(7px,1vh,14px);padding:clamp(9px,1.3vh,18px) clamp(12px,1.4vw,24px)}
+.operator-layout{min-height:0;overflow:hidden}
+.operator-panel{min-height:0;overflow:hidden;padding:clamp(9px,1.15vw,17px)}
+.operator-main-panel{gap:clamp(6px,.8vh,11px)}
+.operator-timeline-panel{gap:.55rem}
+#opTimeline{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.operator-footer{font-size:.65rem}
+
+@media(max-width:700px){
+  html,body,#app{height:100%;min-height:0;overflow:hidden}
+  .app-shell{height:100dvh;min-height:0}
+  .layout-view{
+    height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;
+    padding:8px;gap:7px;grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  .layout-header{flex-direction:column;align-items:flex-start;gap:6px}
+  .layout-title{font-size:clamp(1.05rem,5vw,1.45rem)}
+  .layout-description{font-size:.68rem;line-height:1.25}
+  .layout-actions{width:100%;justify-content:flex-start;gap:5px}
+  .layout-actions button{font-size:.64rem;padding:.36rem .52rem}
+  .layout-canvas{padding:6px;gap:5px;border-radius:.7rem}
+  .layout-canvas-head{align-items:center}
+  .layout-canvas-title{font-size:.72rem}
+  .layout-canvas-subtitle{font-size:.59rem}
+  .layout-count{font-size:.56rem;padding:.25rem .4rem}
+  .room{width:100%;height:100%;grid-template-columns:22px repeat(11,minmax(0,1fr));grid-template-rows:16px repeat(8,minmax(0,1fr));gap:2px}
+  .axis{font-size:7px}
+  .pos{font-size:clamp(6px,min(1.9vw,1.1vh),8px);border-radius:3px}
+  .operator,.door{font-size:6px;border-radius:4px}
+  .table-area{gap:2px;padding:2px;border-radius:5px}
+  .layout-legend{gap:4px 9px;padding:5px 6px}
+  .layout-legend-item{font-size:.58rem;gap:4px}
+  .layout-dot{width:7px;height:7px}
+  .layout-footer{font-size:.56rem;line-height:1.2}
+
+  #practitionerView{
+    padding:8px;gap:7px;grid-template-rows:auto minmax(0,1fr) auto;
+  }
+  #practitionerView>header{align-items:center;gap:5px}
+  #practitionerView .eyebrow{font-size:.62rem}
+  #title{font-size:1.05rem}
+  #practitionerView .hr{flex:1 1 100%;justify-content:flex-start;gap:5px;flex-wrap:wrap;font-size:.62rem}
+  #practitionerView .hr button{font-size:.6rem;padding:.32rem .45rem}
+  #practitionerView .tm{margin-left:auto}
+  #clock{font-size:1rem}
+  #date{font-size:.58rem}
+  #practitionerView main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:6px;min-height:0}
+  #practitionerView .panel{min-height:0;padding:7px;gap:5px;border-left-width:3px;border-radius:.7rem}
+  #practitionerView .label{font-size:.62rem}
+  #practitionerView .head{padding:.4rem .5rem;gap:.12rem .4rem}
+  #practitionerView .grp{font-size:1.55rem}
+  #practitionerView .ses{font-size:.7rem}
+  #practitionerView .meta{font-size:.7rem}
+  #practitionerView .count{font-size:1.25rem}
+  #practitionerView .pghead{font-size:.62rem;padding-top:.3rem}
+  #practitionerView .names{font-size:calc(.88rem*var(--fs,1));column-gap:.6rem}
+  #practitionerView .names li{line-height:1.12;padding:0}
+  #practitionerView .empty{font-size:.9rem}
+  #queue{max-height:2rem;padding-top:.25rem;font-size:.65rem}
+  #queue .t{font-size:.55rem;margin-bottom:0}
+  #queue .items{gap:0 .5rem}
+  #queue .items span{font-size:.58rem}
+  #practitionerView footer{display:none}
+
+  .operator-view{padding:8px;gap:6px;grid-template-rows:auto minmax(0,1fr) auto}
+  .operator-header{flex-direction:row;align-items:center;gap:6px}
+  .operator-kicker{font-size:.55rem}
+  .operator-title{font-size:1.05rem;margin-top:.1rem}
+  .operator-subtitle{display:none}
+  .operator-head-actions{width:auto;gap:4px;flex-wrap:nowrap}
+  .operator-head-actions button{font-size:.58rem;padding:.3rem .4rem}
+  .op-status{font-size:.55rem;padding:.3rem .45rem}
+  .operator-layout{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.25fr) minmax(0,.75fr);gap:6px}
+  .operator-panel{padding:7px;border-radius:.7rem}
+  .operator-main-panel{gap:5px}
+  .op-selection-row{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+  .op-field label{font-size:.55rem}
+  #opPositionSelect{padding:.38rem .5rem;font-size:.66rem}
+  .op-position-summary{font-size:.55rem;max-width:8rem}
+  .op-timer-stage{padding:5px;min-height:0;border-radius:.65rem}
+  .op-timer-caption{font-size:.52rem}
+  #opTimer{font-size:clamp(2.5rem,9vh,4.2rem);margin:.1rem 0}
+  #opPhaseName{font-size:.82rem}
+  #opPhaseDetail{font-size:.58rem;margin-top:.12rem}
+  .op-next-card{padding:.35rem .5rem;gap:5px}
+  .op-next-label{font-size:.5rem}
+  #opNextUp{font-size:.62rem;margin-top:0}
+  .op-next-time{font-size:.56rem}
+  .op-progress-block{gap:3px}
+  .op-progress-head{font-size:.55rem}
+  .op-progress-track{height:5px}
+  .op-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .op-controls button{min-height:1.75rem;padding:.3rem .2rem;font-size:.55rem}
+  #opTestSound{grid-column:span 3}
+  .op-notice{font-size:.52rem;min-height:0}
+  .operator-timeline-panel{gap:4px}
+  .op-timeline-title{font-size:.72rem}
+  .op-timeline-subtitle{font-size:.55rem}
+  .op-timeline-count{font-size:.52rem;padding:.2rem .4rem}
+  #opTimeline{gap:2px}
+  .op-step{grid-template-columns:1.3rem minmax(0,1fr) auto;gap:4px;padding:.22rem .3rem;border-radius:.4rem}
+  .op-step-index{width:1.2rem;height:1.2rem;font-size:.52rem;border-radius:.35rem}
+  .op-step-name{font-size:.58rem}
+  .op-step-detail,.op-step-time{font-size:.5rem}
+  .operator-footer{display:none}
+}
+
+@media(max-height:520px) and (min-width:701px){
+  .layout-view{padding:6px 12px;gap:5px}
+  .layout-title{font-size:1.2rem}
+  .layout-description{font-size:.62rem;margin-top:.1rem}
+  .layout-canvas{padding:6px;gap:4px}
+  .layout-legend{padding:3px 6px}
+  .operator-view{padding:6px 12px;gap:5px}
+  .operator-title{font-size:1.2rem}
+  .operator-subtitle{display:none}
+  .operator-panel{padding:7px}
+  .operator-main-panel{gap:5px}
+  #opTimer{font-size:clamp(3.5rem,12vh,6rem)}
+}
+
+
+
+/* ===================== UNIFIED REALTIME DASHBOARD ===================== */
+#practitionerView.unified-view{
+  width:100%;height:100vh;height:100dvh;max-height:100dvh;min-height:0;overflow:hidden;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  gap:clamp(7px,1vh,14px);padding:clamp(9px,1.2vh,17px) clamp(12px,1.35vw,24px);
+}
+#practitionerView.unified-view>header.unified-header{
+  display:flex;align-items:center;justify-content:space-between;gap:clamp(8px,1vw,16px);
+  min-width:0;padding:0 0 clamp(5px,.55vh,8px);border-bottom:1px solid var(--line);
+}
+.unified-brand{flex:1 1 32%;min-width:0}
+.unified-brand .eyebrow{font-size:clamp(.58rem,.68vw,.72rem);font-weight:800;letter-spacing:.14em;color:var(--wait)}
+#title{font-size:clamp(1.05rem,1.65vw,1.65rem);font-weight:800;line-height:1.13;letter-spacing:-.035em;color:var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.unified-context{font-size:clamp(.57rem,.66vw,.7rem);color:var(--muted);margin-top:.18rem}
+.unified-header-actions{flex:0 0 auto;gap:clamp(5px,.65vw,10px);font-size:clamp(.62rem,.72vw,.78rem)}
+.header-status-stack{display:flex;flex-direction:column;gap:3px;align-items:flex-start;min-width:0}
+#conn{font-weight:800;font-size:clamp(.58rem,.68vw,.72rem)}
+.rotation-badge{display:inline-flex;align-items:center;max-width:18rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:99px;background:#EAF1F5;color:var(--accent);padding:.24rem .55rem;font-size:clamp(.56rem,.64vw,.68rem);font-weight:800}
+.rotation-badge[data-state="moving"]{background:#FFF3D9;color:#8A5A00}
+.rotation-badge[data-state="break"]{background:#EAEFEF;color:#5B7E95}
+.rotation-badge[data-state="none"]{background:#F1F5F7;color:#64748B}
+.unified-header-actions button{font-size:clamp(.6rem,.72vw,.76rem);padding:.42rem .65rem}
+.unified-header-actions .mode-button{padding:.46rem .78rem}
+.unified-header-actions .tm{min-width:6rem;text-align:right}
+#clock{font-size:clamp(1.08rem,1.6vw,1.55rem);font-weight:800;line-height:1;color:var(--accent)}
+#date{font-size:clamp(.55rem,.62vw,.66rem);margin-top:.18rem;color:var(--muted)}
+
+.unified-main{display:grid;grid-template-columns:minmax(280px,34fr) minmax(0,66fr);gap:clamp(8px,.9vw,14px);min-width:0;min-height:0;overflow:hidden}
+.unified-sidebar{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,.88fr);gap:clamp(7px,.8vh,11px);min-width:0;min-height:0;overflow:hidden}
+.unified-info-panel{min-height:0;min-width:0;padding:clamp(8px,.85vw,13px);gap:clamp(5px,.55vh,8px);border-left-width:3px;border-radius:.8rem}
+.panel-heading-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex:none}
+.unified-info-panel .label{font-size:clamp(.58rem,.68vw,.72rem);letter-spacing:.08em}
+.unified-info-panel .label::before{width:.42rem;height:.42rem}
+.panel-context{font-size:clamp(.5rem,.58vw,.62rem);color:var(--wait);font-weight:800;letter-spacing:.06em;white-space:nowrap}
+.unified-info-panel .cards{flex:1 1 0;min-height:0;overflow:hidden}
+.unified-info-panel .card{gap:.32rem}
+.unified-info-panel .head{padding:.45rem .55rem;gap:.12rem .4rem;border-radius:.55rem}
+.unified-info-panel .grp{font-size:clamp(1.15rem,1.7vw,1.8rem)}
+.unified-info-panel .ses{font-size:clamp(.6rem,.68vw,.72rem)}
+.unified-info-panel .meta{font-size:clamp(.62rem,.75vw,.82rem);line-height:1.25}
+.unified-info-panel .cd{gap:.25rem .45rem;margin-top:.1rem}
+.unified-info-panel .cd small{font-size:clamp(.55rem,.62vw,.66rem)}
+.unified-info-panel .count{font-size:clamp(1.05rem,1.45vw,1.5rem)}
+.unified-info-panel .pghead{font-size:clamp(.55rem,.62vw,.66rem);padding-top:.3rem}
+.unified-info-panel .names{font-size:calc(clamp(.68rem,.85vw,.92rem)*var(--fs,1));column-gap:.75rem}
+.unified-info-panel .names li{line-height:1.16;padding:.02em 0;gap:.42em}
+.unified-info-panel .names .no{min-width:1.7em}
+.unified-info-panel .empty{font-size:clamp(.72rem,.9vw,.95rem)}
+.unified-info-panel .cards.multi .card+.card{margin-top:.4rem;padding-top:.4rem}
+.unified-info-panel .cards.multi .head{padding:.35rem .5rem}
+.unified-info-panel .cards.multi .grp{font-size:clamp(.95rem,1.25vw,1.3rem)}
+.unified-info-panel .cards.multi .count{font-size:clamp(.8rem,1vw,1.05rem)}
+.unified-info-panel .cards.multi .meta{font-size:clamp(.56rem,.64vw,.68rem)}
+#queue{max-height:4.9rem;flex:none;overflow:hidden;padding-top:.38rem;font-size:clamp(.58rem,.66vw,.7rem)}
+#queue .t{font-size:clamp(.5rem,.57vw,.6rem);margin-bottom:.15rem}
+#queue .items{gap:.12rem .7rem}
+#queue .items span{font-size:clamp(.53rem,.6vw,.64rem)}
+#queue .plain{font-size:clamp(.55rem,.63vw,.67rem)}
+
+#layoutView.unified-room-panel{
+  display:flex;flex-direction:column;gap:clamp(6px,.7vh,10px);min-width:0;min-height:0;overflow:hidden;
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:.9rem;
+  background:#FFFFFF;box-shadow:var(--shadow);padding:clamp(8px,.85vw,13px);
+}
+.room-panel-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex:none;min-width:0}
+.room-panel-title-group{min-width:0}
+.room-panel-kicker{font-size:clamp(.52rem,.62vw,.66rem);font-weight:800;letter-spacing:.13em;color:var(--wait)}
+.room-panel-title{font-size:clamp(.98rem,1.35vw,1.45rem);font-weight:800;line-height:1.12;color:var(--accent);letter-spacing:-.03em;margin-top:.08rem}
+.room-panel-subtitle{font-size:clamp(.55rem,.66vw,.7rem);color:var(--muted);margin-top:.16rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:66vw}
+.room-panel-indicators{display:flex;align-items:center;gap:.5rem;flex:none}
+.room-phase-badge{font-size:clamp(.5rem,.58vw,.62rem);font-weight:800;letter-spacing:.04em;padding:.32rem .55rem;border-radius:99px;background:#EAEFEF;color:var(--accent);white-space:nowrap}
+.room-phase-badge[data-state="moving"]{background:#FFF1D6;color:#8A5A00}
+.room-phase-badge[data-state="break"]{background:#E8F1F6;color:#073C5E}
+.room-countdown{font-size:clamp(.95rem,1.35vw,1.4rem);font-weight:800;color:var(--accent);white-space:nowrap}
+.room-stage{flex:1 1 auto;min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid #E5ECEF;border-radius:.7rem;background:#FBFDFE;padding:clamp(5px,.7vw,10px)}
+.room-wrap{width:100%;height:100%;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
+.room{
+  width:100%;height:100%;max-width:1250px;max-height:100%;min-width:0;min-height:0;margin:auto;
+  display:grid;grid-template-columns:clamp(24px,2.4vw,38px) repeat(11,minmax(0,1fr));
+  grid-template-rows:clamp(18px,2.5vh,29px) repeat(8,minmax(0,1fr));gap:clamp(3px,.42vw,7px)
+}
+.axis{font-size:clamp(7px,.72vw,11px);color:#6B7C88}
+.floor{background:#F5F8FA;border:1px solid #E9EFF2;border-radius:clamp(4px,.45vw,8px)}
+.table-area{min-width:0;min-height:0;gap:clamp(2px,.28vw,5px);padding:clamp(2px,.28vw,5px);border-radius:clamp(6px,.7vw,12px);background:#EAEFEF;border:1px solid #C9D7DF;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.pos[hidden]{display:none!important}
+.pos{
+  position:relative;min-width:0;min-height:0;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  padding:2px 3px;border:1px solid #0A4A70;border-radius:8px;background:#073C5E;color:#FFFFFF;
+  box-shadow:0 2px 5px rgba(7,60,94,.12);text-align:center;
+  font-size:clamp(7px,min(.9vw,1.2vh),13px);font-weight:700;line-height:1.05;
+  transition:border-color .2s,transform .2s,box-shadow .2s,filter .2s
+}
+/* POS X tetap berupa label utama seperti desain .pos asli, bukan badge terpisah. */
+.pos-number{
+  display:block;flex:none;max-width:100%;padding:0;border:0;border-radius:0;
+  background:transparent;color:inherit;font:inherit;line-height:1;letter-spacing:0;white-space:nowrap
+}
+/* Wadah nama disusun vertikal; satu peserta = satu baris nama. */
+.pos-names{
+  display:flex;flex:0 1 auto;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;padding:3px 4px;width:100%;max-width:100%;min-width:0;min-height:0;overflow:hidden;
+  text-align:center
+}
+/* Hanya bagian nama yang menggunakan tipografi kecil dan maksimal dua baris per orang. */
+.pos-person{
+  display:-webkit-box;max-width:100%;width:100%;min-width:0;overflow:hidden;
+  -webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+  font-size:clamp(6px,min(.62vw,.88vh),8.5px);font-weight:500;
+  line-height:1.08;text-align:center;white-space:normal;overflow-wrap:anywhere;word-break:break-word;opacity:1
+}
+.pos-person.is-empty{opacity:.6}
+/* POS kosong tetap menggunakan warna dasar biru yang sama. */
+.pos-empty{background:#073C5E;color:#FFFFFF;border-color:#0A4A70;box-shadow:0 2px 5px rgba(7,60,94,.12)}
+/* Saat moving, pertahankan warna POS dan berikan aksen border transisi. */
+.pos.is-moving{background:#073C5E;border:2px solid #E0A12B;transform:scale(.98);box-shadow:0 0 0 2px rgba(224,161,43,.22),0 3px 9px rgba(7,60,94,.18);animation:posMovingPulse .85s ease-in-out infinite alternate}
+.pos.is-active{box-shadow:0 0 0 2px rgba(7,60,94,.18),0 3px 8px rgba(7,60,94,.16)}
+.pos-person.pos-changed{animation:posNameChange .38s var(--ease-out)}
+@keyframes posNameChange{0%{opacity:.2;transform:scale(.92)}100%{opacity:1;transform:scale(1)}}
+@keyframes posMovingPulse{from{border-color:#E0A12B;box-shadow:0 0 0 1px rgba(224,161,43,.16),0 2px 6px rgba(7,60,94,.14)}to{border-color:#F5C66B;box-shadow:0 0 0 3px rgba(224,161,43,.24),0 3px 10px rgba(7,60,94,.2)}}
+.operator{font-size:clamp(7px,.7vw,10px);border-radius:clamp(5px,.55vw,9px);background:#5B7E95}
+.door{font-size:clamp(7px,.7vw,10px);border-radius:clamp(5px,.55vw,9px);background:#E8F1F6;color:#073C5E;border:1px dashed #5B7E95}
+.room-panel-bottom{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex:none;min-width:0}
+.room-legend{display:flex;align-items:center;flex-wrap:wrap;gap:.35rem .9rem;min-width:0}
+.room-legend-item{display:inline-flex;align-items:center;gap:.32rem;font-size:clamp(.5rem,.58vw,.62rem);font-weight:700;color:var(--muted);white-space:nowrap}
+.legend-swatch{width:9px;height:9px;border-radius:3px;display:inline-block;flex:none}
+.legend-pos{background:#073C5E}
+.legend-empty{background:#073C5E;opacity:.65;border:1px solid #0A4A70}
+.legend-moving{background:#B7791F}
+.legend-operator{background:#5B7E95}
+.legend-door{background:#E8F1F6;border:1px dashed #5B7E95}
+.room-message{font-size:clamp(.5rem,.57vw,.61rem);color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.unified-footer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7rem;min-width:0;font-size:clamp(.5rem,.58vw,.62rem);color:var(--muted)}
+#banner{max-width:100%;font-size:inherit}
+#lastSync{font-size:inherit}
+
+/* Smaller aspect ratios: keep one screen and let the grid contract, not the document scroll. */
+@media(max-width:1050px){
+  #practitionerView.unified-view{padding:8px;gap:6px}
+  .unified-main{grid-template-columns:minmax(245px,37fr) minmax(0,63fr);gap:6px}
+  .unified-sidebar{grid-template-rows:minmax(0,1fr) minmax(0,.85fr);gap:5px}
+  .unified-info-panel{padding:6px;gap:4px}
+  .room-panel-bottom{gap:4px}
+  .room-legend{gap:3px 7px}
+}
+@media(max-width:760px){
+  html,body,#app{width:100%;height:100%;min-height:0;max-height:100dvh;overflow:hidden}
+  body{overscroll-behavior:none}
+  .app-shell{width:100%;height:100dvh;min-height:0;overflow:hidden}
+  .operator-view{height:100dvh;min-height:0;max-height:100dvh;overflow:hidden}
+  html{font-size:11px}
+  #practitionerView.unified-view{padding:6px;gap:5px;grid-template-rows:auto minmax(0,1fr) auto}
+  #practitionerView.unified-view>header.unified-header{flex-wrap:wrap;gap:5px;padding-bottom:4px}
+  .unified-brand{flex:1 1 45%}
+  .unified-context{display:none}
+  .unified-header-actions{flex:1 1 100%;justify-content:space-between;gap:4px}
+  .header-status-stack{flex-direction:row;align-items:center;gap:5px}
+  .unified-header-actions button{font-size:.58rem;padding:.32rem .42rem}
+  .unified-header-actions .tm{min-width:auto}
+  #clock{font-size:.95rem}
+  #date{display:none}
+  .unified-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,43fr) minmax(0,57fr);gap:5px}
+  .unified-sidebar{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:5px}
+  .unified-info-panel{padding:5px;gap:3px}
+  .panel-context{display:none}
+  .unified-info-panel .label{font-size:.54rem}
+  .unified-info-panel .head{padding:.3rem .36rem}
+  .unified-info-panel .grp{font-size:.9rem}
+  .unified-info-panel .ses,.unified-info-panel .meta{font-size:.52rem}
+  .unified-info-panel .count{font-size:.8rem}
+  .unified-info-panel .pghead{font-size:.5rem}
+  .unified-info-panel .names{font-size:calc(.58rem*var(--fs,1))}
+  .unified-info-panel .empty{font-size:.65rem}
+  #queue{max-height:1.7rem;padding-top:.2rem}
+  #queue .items span{font-size:.48rem}
+  #layoutView.unified-room-panel{padding:5px;gap:4px}
+  .room-panel-title{font-size:.85rem}
+  .room-panel-subtitle{font-size:.5rem;max-width:50vw}
+  .room-panel-kicker{font-size:.48rem}
+  .room-phase-badge{font-size:.45rem;padding:.2rem .34rem}
+  .room-countdown{font-size:.72rem}
+  .room-stage{padding:3px}
+  .room{grid-template-columns:17px repeat(11,minmax(0,1fr));grid-template-rows:13px repeat(8,minmax(0,1fr));gap:2px}
+  .axis{font-size:6px}
+  .pos{padding:1px 0;gap:1px;border-radius:3px;font-size:clamp(5px,1.45vw,7px);line-height:1}
+  .pos-number{font-size:inherit;font-weight:700}
+  .pos-names{gap:1px;padding:2px 2px}
+  .pos-person{font-size:clamp(5.5px,1.25vw,6.5px);line-height:1.08;-webkit-line-clamp:2}
+  .operator,.door{font-size:5px}
+  .room-legend-item{font-size:.45rem;gap:2px}
+  .legend-swatch{width:6px;height:6px}
+  .room-message{display:none}
+  .unified-footer{font-size:.45rem;gap:4px}
+  #lastSync{display:none}
+}
+@media(max-height:600px) and (min-width:761px){
+  #practitionerView.unified-view{padding:6px 10px;gap:5px}
+  #practitionerView.unified-view>header.unified-header{padding-bottom:3px}
+  .unified-sidebar{grid-template-rows:minmax(0,1fr) minmax(0,.8fr)}
+  .unified-info-panel{padding:6px;gap:3px}
+  .room-panel-title{font-size:1rem}
+  .room-stage{padding:3px}
+  .room-panel-bottom{gap:4px}
+  .unified-footer{font-size:.48rem}
+}
+@media(prefers-reduced-motion:reduce){.pos,.pos-person.pos-changed{animation:none!important;transition:none!important}}
+
+/* Final viewport-fit guard: keep both dashboard and operator inside one screen. */
+@media(max-width:760px){
+  html,body,#app{width:100%;height:100%;min-height:0;max-height:100dvh;overflow:hidden}
+  body{overscroll-behavior:none}
+  .app-shell{width:100%;height:100dvh;min-height:0;overflow:hidden}
+  #practitionerView.unified-view{width:100%;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto}
+  .operator-view{width:100%;height:100dvh;min-height:0;max-height:100dvh;overflow:hidden;grid-template-rows:auto minmax(0,1fr) auto}
+  .operator-layout{min-height:0;grid-template-rows:minmax(0,1.25fr) minmax(0,.75fr)}
+  .operator-main-panel,.operator-timeline-panel{min-height:0}
+  .op-timer-stage{min-height:0}
+  #opTimeline{min-height:0;overflow:auto}
+}
+
+
+/* ===================== MULTI-OPERATOR LOBBY ===================== */
+
+.op-lobby-position-field{display:flex;flex-direction:column;gap:.4rem;color:var(--muted);font-size:.62rem;font-weight:800;letter-spacing:.1em}
+#opLobbyPositionSelect{width:100%;padding:.72rem .85rem;border:1px solid var(--line);border-radius:.7rem;background:#F8FAFB;color:var(--text);font:inherit;font-size:.84rem;font-weight:700;letter-spacing:0;outline:none}
+#opLobbyPositionSelect:focus{border-color:var(--wait);box-shadow:0 0 0 3px rgba(91,126,149,.12)}
+#opLobbyPositionSelect:disabled{opacity:.56}
+
+.operator-view{position:relative}
+.op-lobby-mini{display:inline-flex;align-items:center;gap:.35rem;padding:.42rem .68rem;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--accent);font-size:.68rem;font-weight:800;white-space:nowrap}
+.op-lobby-overlay{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:clamp(12px,2.4vw,34px);background:rgba(244,248,250,.94);backdrop-filter:blur(9px)}
+.op-lobby-overlay[hidden]{display:none!important}
+.op-lobby-card{width:min(900px,100%);max-height:calc(100dvh - 28px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:1.25rem;box-shadow:0 18px 65px rgba(7,60,94,.16);padding:clamp(18px,2.5vw,34px);display:flex;flex-direction:column;gap:1.2rem}
+.op-lobby-heading,.op-lobby-room-top,.op-lobby-readiness{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.op-lobby-heading h2{font-size:clamp(1.45rem,2.5vw,2.1rem);font-weight:800;letter-spacing:-.04em;color:var(--accent);margin-top:.2rem}
+.op-lobby-heading p,.op-lobby-hint{color:var(--muted);font-size:.78rem;line-height:1.55;margin-top:.35rem}
+.op-lobby-connection{flex:none;padding:.4rem .7rem;border:1px solid var(--line);border-radius:999px;font-size:.68rem;font-weight:800;color:var(--muted);background:#fff}
+.op-lobby-connection[data-state="ready"]{color:#176B4A;background:#EDF8F2;border-color:#CBE8D7}
+.op-lobby-connection[data-state="empty"]{color:var(--err);background:#FFF2F0;border-color:#F2D2CD}
+.op-lobby-login form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}
+.op-lobby-login label{display:flex;flex-direction:column;gap:.38rem;color:var(--muted);font-size:.7rem;font-weight:800;letter-spacing:.04em}
+.op-lobby-login input{width:100%;min-width:0;padding:.78rem .85rem;border:1px solid var(--line);border-radius:.7rem;background:#F8FAFB;color:var(--text);font:inherit;font-size:.88rem;font-weight:600;outline:none}
+.op-lobby-login input:focus{border-color:var(--wait);box-shadow:0 0 0 3px rgba(91,126,149,.12)}
+.op-lobby-login form button{grid-column:1/-1;justify-self:start;padding:.72rem 1.2rem}
+.op-lobby-room-top{padding:1rem 1.1rem;background:var(--surface);border:1px solid var(--line);border-radius:.9rem}
+.op-lobby-overline{font-size:.62rem;letter-spacing:.14em;font-weight:800;color:var(--muted)}
+.op-lobby-room-top h3{font-size:1.3rem;font-weight:800;color:var(--accent);margin-top:.12rem;overflow-wrap:anywhere}
+.op-lobby-room-top p{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+.op-lobby-count{text-align:right;display:flex;flex-direction:column;gap:.1rem}
+.op-lobby-count strong{font-size:1.55rem;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+.op-lobby-count span{font-size:.58rem;letter-spacing:.1em;color:var(--muted);font-weight:800}
+.op-lobby-members{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.op-lobby-member{border:1px solid var(--line);border-radius:.85rem;padding:.9rem;min-width:0;background:#fff;display:flex;flex-direction:column;gap:.4rem}
+.op-lobby-member.is-leader{border-color:var(--wait);box-shadow:inset 0 0 0 1px rgba(91,126,149,.15)}
+.op-lobby-member.is-empty{border-style:dashed;background:#FAFCFD}
+.op-lobby-member-top{display:flex;align-items:center;justify-content:space-between;gap:.35rem}
+.op-lobby-seat{font-size:.61rem;font-weight:800;letter-spacing:.1em;color:var(--muted)}
+.op-lobby-role{font-size:.56rem;font-weight:800;padding:.22rem .42rem;border-radius:99px;background:var(--surface);color:var(--accent);white-space:nowrap}
+.op-lobby-member-name{font-size:.9rem;font-weight:800;color:var(--accent);overflow-wrap:anywhere}
+.op-lobby-member-status{font-size:.68rem;color:var(--muted);font-weight:700}
+.op-lobby-member-status.ready{color:#176B4A}
+.op-lobby-readiness{padding-top:.95rem;border-top:1px solid var(--line)}
+.op-lobby-readiness>div:first-child{display:flex;flex-direction:column;gap:.2rem}
+.op-lobby-readiness strong{font-size:.78rem;color:var(--accent)}
+.op-lobby-readiness span{font-size:.68rem;color:var(--muted)}
+.op-lobby-ready-actions{display:flex;gap:.5rem;flex-wrap:wrap;justify-content:flex-end}
+.op-lobby-ready-actions button{font-size:.72rem;padding:.62rem .8rem}
+#opLobbyReadyButton{border-color:var(--wait);color:var(--accent)}
+#opLobbyReadyButton.is-ready{background:#EDF8F2;border-color:#A8D7BC;color:#176B4A}
+#opLobbyStartButton:disabled{opacity:.4}
+@media(max-width:760px){
+ .op-lobby-card{padding:16px;gap:.85rem}
+ .op-lobby-heading{align-items:flex-start;flex-direction:column}
+ .op-lobby-members{grid-template-columns:1fr}
+ .op-lobby-member{padding:.7rem;gap:.25rem}
+ .op-lobby-readiness{align-items:flex-start;flex-direction:column}
+ .op-lobby-ready-actions{width:100%;justify-content:stretch}
+ .op-lobby-ready-actions button{flex:1}
+}
+@media(max-width:520px){.op-lobby-login form{grid-template-columns:1fr}.op-lobby-login form button{grid-column:auto;width:100%}.op-lobby-room-top{align-items:flex-start}.op-lobby-room-top h3{font-size:1rem}}
+
+</style>
+</head>
+<body>
+<div id="app" class="app-shell">
+  <!-- UNIFIED MAIN VIEW: dashboard peserta + denah Visual 1 dalam satu layar -->
+  <div id="practitionerView" class="dashboard view-screen unified-view">
+    <header class="unified-header">
+      <div class="hl unified-brand">
+        <div class="eyebrow">RESPONSI PRAKTIKUM</div>
+        <div id="title">Memuat data…</div>
+        <div class="unified-context">Informasi sesi, antrean, dan posisi POS secara realtime</div>
+      </div>
+      <div class="hr unified-header-actions">
+        <div class="header-status-stack">
+          <span id="conn" data-s="wait">Menghubungkan…</span>
+          <span id="rotationBadge" class="rotation-badge" data-state="wait">Menunggu jadwal Visual 1</span>
+        </div>
+        <button id="toOperator" class="mode-button" type="button">Mode Operator</button>
+        <button id="fs" type="button">Layar penuh</button>
+        <div class="tm"><div id="clock" class="num">--:--:--</div><div id="date">—</div></div>
+      </div>
+    </header>
+
+    <main class="unified-main">
+      <aside class="unified-sidebar" aria-label="Informasi sesi praktikum">
+        <section class="panel unified-info-panel active-info-panel">
+          <div class="panel-heading-row">
+            <div class="label live">SEDANG BERLANGSUNG</div>
+            <span class="panel-context">VISUAL 1 &amp; VISUAL 2</span>
+          </div>
+          <div id="active" class="cards"></div>
+        </section>
+
+        <section class="panel unified-info-panel next-info-panel">
+          <div class="panel-heading-row">
+            <div class="label nx">BERIKUTNYA &amp; ANTREAN</div>
+            <span class="panel-context">JADWAL</span>
+          </div>
+          <div id="next" class="cards"></div>
+          <div id="queue"></div>
+        </section>
+      </aside>
+
+      <!-- Denah melekat di halaman utama, bukan halaman navigasi terpisah. -->
+      <section id="layoutView" class="unified-room-panel" aria-label="Denah ruangan Visual 1 realtime">
+        <div class="room-panel-head">
+          <div class="room-panel-title-group">
+            <div class="room-panel-kicker">DENAH RUANGAN · VISUAL 1</div>
+            <h2 class="room-panel-title">Peta Pos Praktikum</h2>
+            <p id="rotationDetail" class="room-panel-subtitle">Menunggu data jadwal dan konfigurasi rotasi.</p>
+          </div>
+          <div class="room-panel-indicators">
+            <span id="roomPhaseBadge" class="room-phase-badge">PREVIEW POS AWAL</span>
+            <span id="roomCountdown" class="room-countdown num">--:--</span>
+          </div>
+        </div>
+
+        <div class="room-stage">
+          <div class="room-wrap" aria-label="Denah Visual 1, grid A sampai H dan 1 sampai 11">
+            <div class="room" id="room"></div>
+          </div>
+        </div>
+
+        <div class="room-panel-bottom">
+          <div class="room-legend" aria-label="Legenda denah">
+            <span class="room-legend-item"><i class="legend-swatch legend-pos"></i>POS terisi</span>
+            <span class="room-legend-item"><i class="legend-swatch legend-empty"></i>Kosong</span>
+            <span class="room-legend-item"><i class="legend-swatch legend-moving"></i>Pindah pos</span>
+            <span class="room-legend-item"><i class="legend-swatch legend-operator"></i>Operator</span>
+            <span class="room-legend-item"><i class="legend-swatch legend-door"></i>Pintu</span>
+          </div>
+          <div id="roomMessage" class="room-message" role="status">Denah Visual 1 akan menampilkan penempatan peserta saat jadwal tersedia.</div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="unified-footer">
+      <span>Responsi Dashboard · WIB (Asia/Jakarta)</span>
+      <span id="banner" role="status"></span>
+      <span id="lastSync" class="num">Sinkronisasi terakhir: belum ada</span>
+    </footer>
+  </div>
+
+  <section id="operatorView" class="operator-view view-screen" hidden aria-label="Dashboard Operator Time Keeper">
+    <div class="operator-header">
+      <div class="operator-brand">
+        <div class="operator-kicker">Responsi Praktikum · Time Keeper</div>
+        <h1 class="operator-title">Dashboard Operator</h1>
+        <p class="operator-subtitle">Pengatur waktu otomatis untuk pos, perpindahan, dan break akhir sesi.</p>
+      </div>
+      <div class="operator-head-actions">
+        <span id="opDataStatus" class="op-status" data-state="wait">Menunggu data Waktu</span>
+        <span id="opLobbyMini" class="op-lobby-mini" hidden>LOBBY · 0/3</span>
+        <button id="toPractitioner" class="mode-button" type="button">Kembali ke Dashboard</button>
+      </div>
+    </div>
+
+    <div class="operator-layout">
+      <section class="operator-panel operator-main-panel" aria-label="Pengendali waktu sesi">
+        <div class="op-selection-row">
+          <div class="op-field">
+            <label for="opPositionSelect">Pilih pos aktif</label>
+            <select id="opPositionSelect" disabled>
+              <option value="">Menunggu data Waktu…</option>
+            </select>
+          </div>
+          <div id="opPositionSummary" class="op-position-summary">Pilih pos untuk membuat urutan waktu.</div>
+        </div>
+
+        <div class="op-timer-stage">
+          <div class="op-timer-caption">Sisa waktu fase</div>
+          <div id="opTimer" class="num">00:00</div>
+          <div id="opPhaseName">PILIH POS AKTIF</div>
+          <div id="opPhaseDetail">Timer akan tampil setelah pos dipilih.</div>
+        </div>
+
+        <div class="op-next-card">
+          <div class="op-next-copy">
+            <div class="op-next-label">Next Up</div>
+            <div id="opNextUp">Belum ada fase berikutnya</div>
+          </div>
+          <div id="opNextTime" class="op-next-time">--:--</div>
+        </div>
+
+        <div class="op-progress-block">
+          <div class="op-progress-head"><span>PROGRESS SESI</span><span id="opProgressText">0%</span></div>
+          <div class="op-progress-track"><div id="opProgressBar"></div></div>
+        </div>
+
+        <div class="op-controls">
+          <button id="opStartPause" type="button" disabled>Start</button>
+          <button id="opPrev" type="button" disabled>Prev Step</button>
+          <button id="opNext" type="button" disabled>Next Step</button>
+          <button id="opRestart" type="button" disabled>Restart Step</button>
+          <button id="opReset" type="button" disabled>Reset Sesi</button>
+          <button id="opTestSound" type="button">Tes Semua Suara Bel</button>
+        </div>
+        <div id="opNotice" class="op-notice" role="status" aria-live="polite">Tekan Start untuk memulai. Gunakan Tes Semua Suara Bel untuk memeriksa audio.</div>
+      </section>
+
+      <aside class="operator-panel operator-timeline-panel" aria-label="Timeline sesi">
+        <div class="op-timeline-heading">
+          <div>
+            <div class="op-timeline-title">Urutan Fase Sesi</div>
+            <div class="op-timeline-subtitle">Fase aktif akan disorot otomatis.</div>
+          </div>
+          <span id="opTimelineCount" class="op-timeline-count">0 FASE</span>
+        </div>
+        <ol id="opTimeline">
+          <li class="op-timeline-empty">Pilih pos aktif untuk menampilkan timeline.</li>
+        </ol>
+      </aside>
+    </div>
+
+    <div class="operator-footer">
+      <span><strong>TIME KEEPER</strong> · WIB (Asia/Jakarta)</span>
+      <span>Countdown dan perpindahan fase berjalan otomatis saat timer dimulai.</span>
+    </div>
+
+    <section id="opLobbyOverlay" class="op-lobby-overlay" aria-label="Lobby Operator">
+      <div class="op-lobby-card">
+        <div class="op-lobby-heading">
+          <div>
+            <div class="operator-kicker">MULTI OPERATOR · MAX 3</div>
+            <h2>Lobby Operator</h2>
+            <p>Masuk dengan akun masing-masing, bergabung ke lobby yang sama, lalu Ready sebelum sesi dimulai.</p>
+          </div>
+          <span id="opLobbyConnection" class="op-lobby-connection" data-state="wait">Firebase belum terhubung</span>
+        </div>
+
+        <div id="opLobbyLogin" class="op-lobby-login">
+          <form id="opLobbyLoginForm" autocomplete="on">
+            <label>Nama operator
+              <input id="opLoginName" type="text" maxlength="36" placeholder="Contoh: Operator 1" required>
+            </label>
+            <label>Email akun Firebase
+              <input id="opLoginEmail" type="email" autocomplete="username" placeholder="operator1@email.com" required>
+            </label>
+            <label>PIN / password
+              <input id="opLoginPassword" type="password" autocomplete="current-password" minlength="6" placeholder="Minimal 6 karakter" required>
+            </label>
+            <label>Kode lobby
+              <input id="opRoomCode" type="text" maxlength="32" value="RESPONSI-PRAKTIKUM" placeholder="Contoh: PJSP-2026" required>
+            </label>
+            <button id="opLobbyLoginButton" class="mode-button" type="submit">Masuk & Bergabung</button>
+          </form>
+          <p id="opLobbyLoginMessage" class="op-lobby-hint" role="status" aria-live="polite"></p>
+          <p id="opLobbySetupHint" class="op-lobby-hint">Firebase belum dikonfigurasi. Isi firebaseConfig pada script Firebase di bagian paling bawah file HTML.</p>
+        </div>
+
+        <div id="opLobbyRoom" class="op-lobby-room" hidden>
+          <div class="op-lobby-room-top">
+            <div>
+              <span class="op-lobby-overline">KODE LOBBY</span>
+              <h3 id="opLobbyRoomTitle">RESPONSI-PRAKTIKUM</h3>
+              <p id="opLobbySessionLabel">Sesi 1 · Menunggu persiapan</p>
+            </div>
+            <div class="op-lobby-count"><strong id="opLobbyOnlineCount">0/3</strong><span>OPERATOR ONLINE</span></div>
+          </div>
+          <label class="op-lobby-position-field">KONFIGURASI TIMER / JENIS PRAKTIKUM
+            <select id="opLobbyPositionSelect"><option value="">Memuat konfigurasi Waktu…</option></select>
+          </label>
+          <div id="opLobbyMembers" class="op-lobby-members"></div>
+          <div class="op-lobby-readiness">
+            <div><strong id="opLobbyReadyCount">0/0 SIAP</strong><span id="opLobbyReadyText">Menunggu operator bergabung.</span></div>
+            <div class="op-lobby-ready-actions">
+              <button id="opLobbyReadyButton" type="button">Saya Siap</button>
+              <button id="opLobbyStartButton" class="mode-button" type="button" hidden disabled>Mulai Sesi 1</button>
+              <button id="opLobbyTakeoverButton" type="button" hidden>Ambil Alih Leader</button>
+              <button id="opLobbyLeaveButton" type="button">Keluar Lobby</button>
+            </div>
+          </div>
+          <p id="opLobbyMessage" class="op-lobby-hint" role="status" aria-live="polite">Ketua lobby akan ditentukan otomatis dari operator pertama yang bergabung.</p>
+        </div>
+      </div>
+    </section>
+  </section>
+</div>
+
+<script>
+/* ===================== CONFIG ===================== */
+const CONFIG = {
+  spreadsheetId: "1tF1EPZdTHJwPqVwD8yy9spshRPazU2TdxcYGQ0wsoMA",
+  // Opsional: URL Web App Apps Script (lihat apps-script.gs). Kosong = baca langsung via Google Sheets.
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwlfJfdqYGdj7tkzq2hLLt7DBOPXILRSqHQ7fNJyuon6wDFP_GS-J1iSuPdx6EH5-m5ig/exec",
+  syncIntervalMs: 20000,
+  timeZone: "Asia/Jakarta"
+};
+
+/* ===================== spreadsheet.js ===================== */
+const Spreadsheet = (() => {
+  function parseCsv(text) {
+    const rows = []; let row = [], cell = "", quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') quoted = false;
+        else cell += c;
+      } else if (c === '"') quoted = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function toObjects(rows) {
+    if (!rows.length) return [];
+    const head = rows[0].map(h => h.trim());
+    return rows.slice(1)
+      .filter(r => r.some(v => v.trim() !== ""))
+      .map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+  }
+  async function fetchSheetCsv(name) {
+    const url = `https://docs.google.com/spreadsheets/d/${CONFIG.spreadsheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(name)}`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Sheet ${name}: HTTP ${res.status}`);
+    return toObjects(parseCsv(await res.text()));
+  }
+  async function fetchRaw() {
+    if (CONFIG.appsScriptUrl) {
+      const res = await fetch(CONFIG.appsScriptUrl, { cache: "no-store" });
+      if (!res.ok) throw new Error(`Apps Script: HTTP ${res.status}`);
+      const json = await res.json(); // { NamaPrak:[], Basisdata:[], Jam:[], Waktu:[] }
+      if (json.error) throw new Error(json.error);
+      window.__operatorWaktuAvailable = Array.isArray(json.Waktu);
+      window.__operatorWaktu = window.__operatorWaktuAvailable ? json.Waktu : [];
+      window.dispatchEvent(new CustomEvent("operator-waktu-updated", {
+        detail: window.__operatorWaktu
+      }));
+      return json;
+    }
+    const [NamaPrak, Basisdata, Jam, Waktu] = await Promise.all(["NamaPrak", "Basisdata", "Jam", "Waktu"].map(fetchSheetCsv));
+    window.__operatorWaktuAvailable = Array.isArray(Waktu);
+    window.__operatorWaktu = Array.isArray(Waktu) ? Waktu : [];
+    window.dispatchEvent(new CustomEvent("operator-waktu-updated", { detail: window.__operatorWaktu }));
+    return { NamaPrak, Basisdata, Jam, Waktu };
+  }
+  return { fetchRaw };
+})();
+
+/* ===================== schedule.js ===================== */
+const Schedule = (() => {
+  // Terima "08:00", "8.00", "08:00:00", atau pecahan hari Sheets/Date ISO. Hasil: detik sejak 00:00 atau null.
+  function parseTime(value) {
+    if (value == null || value === "") return null;
+    if (typeof value === "number" && value >= 0 && value < 1) return Math.round(value * 86400);
+    const iso = String(value).match(/T(\d{2}):(\d{2}):(\d{2})/); // Date dari Apps Script (UTC)
+    if (iso) { const d = new Date(value); return wibSeconds(d); }
+    const m = String(value).trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+    if (!m) return null;
+    const [h, mi, s] = [+m[1], +m[2], +(m[3] || 0)];
+    return h < 24 && mi < 60 && s < 60 ? h * 3600 + mi * 60 + s : null;
+  }
+  function wibParts(date) {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+      timeZone: CONFIG.timeZone, hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit"
+    }).formatToParts(date).map(x => [x.type, x.value]));
+    return { h: +p.hour % 24, m: +p.minute, s: +p.second };
+  }
+  const wibSeconds = d => { const t = wibParts(d); return t.h * 3600 + t.m * 60 + t.s; };
+
+  function buildSessions(jamRows) {
+    const sessions = [], problems = [];
+    for (const r of jamRows) {
+      const group = String(r.Kelompok ?? "").trim();
+      if (!group) { problems.push("Baris jadwal tanpa kelompok diabaikan."); continue; }
+      [1, 2].forEach(n => {
+        const start = parseTime(r[`AwalJam${n}`]), end = parseTime(r[`AkhirJam${n}`]);
+        const room = String(r[`Ruangan${n}`] ?? "").trim();
+        const rawEmpty = !String(r[`AwalJam${n}`] ?? "").trim() && !String(r[`AkhirJam${n}`] ?? "").trim() && !room;
+        if (rawEmpty) { sessions.push({ group, n, start: null, end: null, room, valid: false, empty: true }); return; }
+        const valid = start !== null && end !== null && end > start;
+        if (!valid) problems.push(`Kelompok ${group} sesi ${n}: format waktu tidak valid.`);
+        sessions.push({ group, n, start, end, room, valid });
+      });
+    }
+    return { sessions, problems };
+  }
+  // Mulai inklusif, selesai eksklusif. Sesi tidak valid tidak diberi status.
+  function statusOf(s, now) {
+    if (s.empty) return "empty";
+    if (!s.valid) return "invalid";
+    if (now < s.start) return "wait";
+    if (now < s.end) return "live";
+    return "done";
+  }
+  function nextSessions(sessions, now) {
+    const upcoming = sessions.filter(s => s.valid && s.start > now);
+    if (!upcoming.length) return [];
+    const first = Math.min(...upcoming.map(s => s.start));
+    return upcoming.filter(s => s.start === first);
+  }
+  return { buildSessions, statusOf, nextSessions, wibParts, wibSeconds, parseTime };
+})();
+
+/* ===================== participants.js ===================== */
+const Participants = (() => {
+  function group(rows) {
+    const byGroup = new Map(); let invalid = 0;
+    for (const r of rows) {
+      const g = String(r.Kelompok ?? "").trim(), no = Number(r.No), name = String(r.Nama ?? "").trim();
+      if (!g || !name || !Number.isFinite(no)) { invalid++; continue; }
+      if (!byGroup.has(g)) byGroup.set(g, []);
+      byGroup.get(g).push({ no, name });
+    }
+    byGroup.forEach(list => list.sort((a, b) => a.no - b.no));
+    const sorted = [...byGroup.entries()].sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    return { groups: sorted, invalid };
+  }
+  return { group };
+})();
+
+/* ===================== clock.js ===================== */
+const Clock = (() => {
+  const pad = n => String(n).padStart(2, "0");
+  const hms = sec => `${pad(Math.floor(sec / 3600))}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)}`;
+  const hm = sec => `${pad(Math.floor(sec / 3600))}.${pad(Math.floor(sec % 3600 / 60))}`;
+  const dateLabel = d => new Intl.DateTimeFormat("id-ID", { timeZone: CONFIG.timeZone, dateStyle: "full" }).format(d);
+  const clockLabel = d => { const t = Schedule.wibParts(d); return `${pad(t.h)}:${pad(t.m)}:${pad(t.s)}`; };
+  return { hms, hm, dateLabel, clockLabel };
+})();
+
+/* ===================== ui.js ===================== */
+const UI = (() => {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const range = s => `${Clock.hm(s.start)} – ${Clock.hm(s.end)} WIB`;
+  const room = s => esc(s.room || "Ruangan belum diisi");
+  const ROTATE_MS = 6000, FONT_STEPS = [1, .92, .85, .78], MAX_COLS = 3;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const measure = document.createElement("canvas").getContext("2d");
+  let pagers = [];
+
+  function renderHeader(title) { $("title").textContent = title || "Responsi Praktikum"; document.title = `${title || "Responsi"} · Dashboard`; }
+  function renderTime(now) { $("clock").textContent = Clock.clockLabel(now); $("date").textContent = Clock.dateLabel(now); }
+  function renderConn(state, text) { const el = $("conn"); el.dataset.s = state; el.textContent = text; }
+  function renderBanner(msgs) { const el = $("banner"); el.textContent = msgs.join(" · "); el.title = el.textContent; }
+  function renderSync(date) { $("lastSync").textContent = date ? `Sinkronisasi terakhir: ${Clock.clockLabel(date)} WIB` : "Sinkronisasi terakhir: belum ada"; }
+  function reveal(el) { if (!reduceMotion) el.animate({ opacity: [0, 1] }, { duration: 200, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); }
+
+  function card(s, byGroup, live) {
+    const list = (byGroup.get(s.group) || []).map(p => [p.no, p.name]);
+    return `<article class="card">
+      <div class="head"><div class="grp">Kelompok ${esc(s.group)}</div><div class="ses">Sesi ${s.n}</div>
+        <div class="meta"><b>${room(s)}</b> · <span class="num">${range(s)}</span></div>
+        ${live ? `<div class="cd"><small>Berakhir dalam</small><span class="count num" data-end="${s.end}">--:--:--</span></div>` : ""}</div>
+      <div class="pghead"><span>${list.length} peserta</span><span class="pg num"></span></div>
+      ${list.length ? `<ol class="names" data-items="${esc(JSON.stringify(list))}"></ol>` : `<div class="empty">Belum ada peserta.</div>`}
+    </article>`;
+  }
+  function renderActive(active, byGroup, emptyMsg) {
+    $("active").className = active.length > 1 ? "cards multi" : "cards";
+    $("active").innerHTML = active.length ? active.map(s => card(s, byGroup, true)).join("") : `<div class="empty">${emptyMsg}</div>`;
+    reveal($("active"));
+  }
+  function renderNext(next, queue, byGroup, emptyMsg, pending) {
+    $("next").className = next.length > 1 ? "cards row" : "cards";
+    $("next").innerHTML = next.length ? next.map(s => card(s, byGroup, false)).join("") : `<div class="empty">${emptyMsg}</div>`;
+    const pendingHtml = pending.length ? `<div class="plain"><b>Belum dijadwalkan:</b> Kelompok ${pending.map(esc).join(", ")}</div>` : "";
+    $("queue").innerHTML = queue.length
+      ? `<div class="t">ANTREAN SELANJUTNYA</div><div class="items">${queue.map(s =>
+          `<span><b>Kelompok ${esc(s.group)}</b> · Sesi ${s.n} · <span class="num">${Clock.hm(s.start)}–${Clock.hm(s.end)}</span> · ${room(s)}</span>`).join("")}</div>`
+      : pendingHtml;
+    reveal($("next")); reveal($("queue"));
+  }
+
+  /* Daftar nama tidak pernah di-scroll: ciutkan font bertahap, atur jumlah kolom dari lebar nama terpanjang,
+     lalu bila masih belum muat bagi menjadi halaman yang berganti otomatis. */
+  const paint = (el, items, start, count) => {
+    el.innerHTML = items.slice(start, start + count).map(([no, name]) => `<li><span class="no num">${esc(no)}</span><span>${esc(name)}</span></li>`).join("");
+  };
+  const fits = el => el.scrollHeight <= el.clientHeight + 1 && el.scrollWidth <= el.clientWidth + 1;
+  function setColumns(el, items) {
+    const li = el.firstElementChild; if (!li) return;
+    const cs = getComputedStyle(li), px = parseFloat(cs.fontSize);
+    measure.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const longest = items.reduce((a, [, n]) => (n.length > a.length ? n : a), "");
+    const gap = parseFloat(getComputedStyle(document.documentElement).fontSize) * 1.6;
+    const need = measure.measureText(longest).width + px * 2.8 + 4;
+    el.style.setProperty("--c", Math.max(1, Math.min(MAX_COLS, Math.floor((el.clientWidth + gap) / (need + gap)))));
+  }
+  function fitLists() {
+    pagers = [];
+    document.querySelectorAll(".names").forEach(el => {
+      const items = JSON.parse(el.dataset.items);
+      let count = items.length, fitted = false;
+      for (const fs of FONT_STEPS) {
+        el.style.setProperty("--fs", fs);
+        paint(el, items, 0, count); setColumns(el, items);
+        if ((fitted = fits(el))) break;
+      }
+      while (!fitted && count > 1) { paint(el, items, 0, --count); fitted = fits(el); }
+      const pages = Math.ceil(items.length / count), pg = el.closest(".card").querySelector(".pg");
+      const p = { el, items, count, pages, page: 0, pg };
+      pg.textContent = pages > 1 ? label(p) : "";
+      pagers.push(p);
+    });
+  }
+  const label = p => `Nama ${p.page * p.count + 1}–${Math.min(p.items.length, (p.page + 1) * p.count)} dari ${p.items.length}`;
+  function rotate() {
+    pagers.filter(p => p.pages > 1).forEach(p => {
+      p.el.classList.add("fade");
+      setTimeout(() => {
+        p.page = (p.page + 1) % p.pages;
+        paint(p.el, p.items, p.page * p.count, p.count);
+        p.pg.textContent = label(p);
+        p.el.classList.remove("fade");
+      }, reduceMotion ? 0 : 200);
+    });
+  }
+  function tickCountdowns(nowSec) {
+    document.querySelectorAll(".count[data-end]").forEach(el => { el.textContent = Clock.hms(Math.max(0, +el.dataset.end - nowSec)); });
+  }
+  return { renderHeader, renderTime, renderConn, renderBanner, renderSync, renderActive, renderNext, fitLists, rotate, tickCountdowns, ROTATE_MS };
+})();
+
+/* ===================== app.js ===================== */
+const App = (() => {
+  const state = { data: null, lastSync: null, stale: false, signature: "", offsetMs: 0 };
+
+  function normalize(raw) {
+    const title = (raw.NamaPrak?.[0]?.Nama ?? "").trim();
+    const { sessions, problems } = Schedule.buildSessions(raw.Jam ?? []);
+    const { groups, invalid } = Participants.group(raw.Basisdata ?? []);
+    const warnings = [...new Set(problems)];
+    if (invalid) warnings.push(`${invalid} data peserta tidak valid diabaikan.`);
+    const waktu = Array.isArray(raw.Waktu) ? raw.Waktu : (Array.isArray(window.__operatorWaktu) ? window.__operatorWaktu : []);
+    return { title, sessions, groups, waktu, warnings };
+  }
+
+  async function sync() {
+    try {
+      const next = normalize(await Spreadsheet.fetchRaw());
+      if (JSON.stringify(next) !== JSON.stringify(state.data)) { state.data = next; state.signature = ""; }
+      state.lastSync = new Date(); state.stale = false;
+      UI.renderConn("ok", "Terhubung"); UI.renderSync(state.lastSync);
+    } catch (err) {
+      console.error(err);
+      state.stale = true;
+      UI.renderConn("bad", state.data ? "Terputus · data belum diperbarui" : "Terputus");
+    }
+    refresh();
+  }
+
+  // Setiap detik data sesi dipublikasikan untuk denah realtime; fetch tetap memakai interval yang sama.
+  function refresh() {
+    const now = new Date(Date.now() + state.offsetMs), nowSec = Schedule.wibSeconds(now);
+    UI.renderTime(now);
+    const d = state.data;
+    if (!d) {
+      UI.renderBanner(state.stale ? ["Spreadsheet tidak dapat diakses. Periksa koneksi dan izin berbagi."] : []);
+      window.__practitionerLiveData = null;
+      return;
+    }
+    UI.renderBanner([...(state.stale ? ["Data terakhir yang valid (belum diperbarui)."] : []), ...d.warnings]);
+
+    const statuses = d.sessions.map(s => Schedule.statusOf(s, nowSec));
+    const hasSchedule = d.sessions.some(s => s.valid);
+    const active = d.sessions.filter((_, i) => statuses[i] === "live");
+    const next = Schedule.nextSessions(d.sessions, nowSec);
+    const queue = next.length ? d.sessions
+      .filter(s => s.valid && s.start > next[0].start)
+      .sort((a, b) => a.start - b.start || a.group.localeCompare(b.group, undefined, { numeric: true }))
+      .slice(0, 8) : [];
+    const byGroup = new Map(d.groups);
+    const pending = [...new Set(d.sessions.map(s => s.group))]
+      .filter(g => d.sessions.filter(s => s.group === g).every(s => s.empty))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+    window.__practitionerLiveData = {
+      title: d.title, sessions: d.sessions, groups: d.groups, waktu: d.waktu || [],
+      statuses, active, next, queue, nowSec, stale: state.stale
+    };
+    window.dispatchEvent(new CustomEvent("practitioner-data-updated", { detail: window.__practitionerLiveData }));
+
+    const sig = statuses.join(",");
+    if (sig !== state.signature) {
+      state.signature = sig;
+      const allDone = hasSchedule && !active.length && !next.length;
+      const none = !hasSchedule ? "Jadwal belum tersedia." : allDone ? "Seluruh jadwal telah selesai." : null;
+      UI.renderHeader(d.title);
+      UI.renderActive(active, byGroup, none || "Belum ada sesi yang berlangsung.");
+      UI.renderNext(next, queue, byGroup, none || "Tidak ada sesi berikutnya.", pending);
+      UI.fitLists();
+    }
+    UI.tickCountdowns(nowSec);
+  }
+
+  // Uji tampilan: index.html?jam=08.10 mensimulasikan pukul 08.10 WIB (jam tetap berjalan).
+  function applyTestClock() {
+    const sim = Schedule.parseTime(new URLSearchParams(location.search).get("jam"));
+    if (sim === null) return;
+    state.offsetMs = (sim - Schedule.wibSeconds(new Date())) * 1000;
+    document.querySelector(".eyebrow").textContent = "Responsi Praktikum · MODE UJI JAM";
+  }
+
+  function initFullscreen() {
+    const buttons = [document.getElementById("fs")].filter(Boolean);
+    const label = () => buttons.forEach(btn => {
+      btn.textContent = document.fullscreenElement ? "Keluar layar penuh" : "Layar penuh";
+    });
+    if (!document.fullscreenEnabled) { buttons.forEach(btn => { btn.hidden = true; }); return; }
+    buttons.forEach(btn => btn.addEventListener("click", async () => {
+      try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); }
+      catch (err) {
+        console.error(err);
+        btn.textContent = "Layar penuh gagal";
+        setTimeout(label, 3000);
+      }
+    }));
+    document.addEventListener("fullscreenchange", () => { label(); requestAnimationFrame(UI.fitLists); });
+  }
+
+  function init() {
+    applyTestClock();
+    initFullscreen();
+    new ResizeObserver(() => requestAnimationFrame(UI.fitLists)).observe(document.querySelector("main"));
+    refresh();
+    setInterval(refresh, 1000);
+    setInterval(UI.rotate, UI.ROTATE_MS);
+    sync();
+    setInterval(sync, CONFIG.syncIntervalMs);
+  }
+  return { init };
+})();
+
+App.init();
+</script>
+
+
+<script>
+/* ===================== operator-time-keeper.js ===================== */
+(() => {
+  "use strict";
+
+  const $ = id => document.getElementById(id);
+  const elements = {
+    practitionerView: $("practitionerView"),
+    operatorView: $("operatorView"),
+    toOperator: $("toOperator"),
+    toPractitioner: $("toPractitioner"),
+    dataStatus: $("opDataStatus"),
+    select: $("opPositionSelect"),
+    summary: $("opPositionSummary"),
+    timer: $("opTimer"),
+    phaseName: $("opPhaseName"),
+    phaseDetail: $("opPhaseDetail"),
+    nextUp: $("opNextUp"),
+    nextTime: $("opNextTime"),
+    progressText: $("opProgressText"),
+    progressBar: $("opProgressBar"),
+    timeline: $("opTimeline"),
+    timelineCount: $("opTimelineCount"),
+    notice: $("opNotice"),
+    startPause: $("opStartPause"),
+    prev: $("opPrev"),
+    next: $("opNext"),
+    restart: $("opRestart"),
+    reset: $("opReset"),
+    testSound: $("opTestSound")
+  };
+
+  const state = {
+    activeRecords: [],
+    selectedSourceIndex: null,
+    steps: [],
+    stepIndex: 0,
+    remaining: 0,
+    running: false,
+    engaged: false,
+    completed: false,
+    deadline: 0,
+    timerId: null,
+    transitioning: false,
+    transitionUntil: 0,
+    lastBeepSecond: null,
+    lastAnnouncedPositionStep: null,
+    audioContext: null,
+    masterGain: null,
+    compressor: null,
+    totalDuration: 0,
+    sessionName: "",
+    cloudEnabled: false,
+    isLeader: false,
+    cloudSessionLocked: false,
+    remoteActive: false,
+    remoteTimerId: null,
+    remotePhaseKey: "",
+    remoteBoundaryPlayed: ""
+  };
+
+  const pad = value => String(value).padStart(2, "0");
+  const formatTime = seconds => {
+    const safe = Math.max(0, Math.floor(seconds || 0));
+    return `${pad(Math.floor(safe / 60))}:${pad(safe % 60)}`;
+  };
+  const parseMinutesToSeconds = value => {
+    const parsed = Number.parseFloat(String(value ?? "").trim().replace(",", "."));
+    return Number.isFinite(parsed) ? Math.round(parsed * 60) : 0;
+  };
+  const upper = value => String(value ?? "").trim().toLocaleUpperCase("id-ID");
+  const positionName = row => String(row?.NamaPos ?? "POS").trim() || "POS";
+
+  function setView(mode) {
+    const showOperator = mode === "operator";
+    elements.practitionerView.hidden = showOperator;
+    elements.operatorView.hidden = !showOperator;
+    document.body.classList.toggle("operator-mode", showOperator);
+    if (showOperator) {
+      window.dispatchEvent(new CustomEvent("operator-view-opened"));
+    }
+  }
+
+  function setNotice(message, isError = false) {
+    elements.notice.textContent = message;
+    elements.notice.style.color = isError ? "var(--err)" : "var(--muted)";
+  }
+
+  function setDataStatus(text, status = "wait") {
+    elements.dataStatus.textContent = text;
+    elements.dataStatus.dataset.state = status;
+  }
+
+  function parsePositiveCount(value) {
+    const count = Number.parseInt(String(value ?? "").trim(), 10);
+    return Number.isFinite(count) && count > 0 ? count : 0;
+  }
+  function configuredPositionCount(value) {
+    const parsed = Number.parseInt(String(value ?? "").trim(), 10) || 10;
+    return Math.max(1, parsed);
+  }
+  function parseCapacity(value) {
+    const count = Number.parseInt(String(value ?? "").trim(), 10);
+    return Number.isFinite(count) && count > 0 ? count : 1;
+  }
+
+  function makeStep(kind, title, detail, duration, extra = {}) {
+    return {
+      kind,
+      title,
+      detail,
+      duration: Math.max(0, Math.round(duration)),
+      ...extra
+    };
+  }
+
+  function buildTimeline(row) {
+    const count = configuredPositionCount(row.JumlahPos);
+    // MenitPos adalah durasi untuk SATU orang, bukan total satu pos.
+    const secondsPerPerson = parseMinutesToSeconds(row.MenitPos);
+    const peoplePerPosition = parseCapacity(row.OrangPerPos);
+    const movingSeconds = parseMinutesToSeconds(row.MovingPos);
+    const breakSeconds = parseMinutesToSeconds(row.BreakSesi);
+    const name = positionName(row);
+
+    if (secondsPerPerson <= 0) {
+      throw new Error("MenitPos harus lebih dari 0 agar setiap orang memiliki durasi.");
+    }
+    if (count > 500) {
+      throw new Error("JumlahPos melebihi batas aman 500 pos.");
+    }
+    if (peoplePerPosition > 100) {
+      throw new Error("OrangPerPos melebihi batas aman 100 orang per pos.");
+    }
+
+    const steps = [];
+    for (let positionIndex = 1; positionIndex <= count; positionIndex++) {
+      // Satu POS dapat melayani beberapa orang secara BERGILIR.
+      // Setiap orang mendapat satu fase MenitPos penuh dan countdown 10..1 sendiri.
+      for (let personIndex = 1; personIndex <= peoplePerPosition; personIndex++) {
+        steps.push(makeStep(
+          "position",
+          `POS ${positionIndex}/${count} — ${upper(name)}`,
+          `Orang ${personIndex}/${peoplePerPosition} · ${name} · Pos ${positionIndex} dari ${count}`,
+          secondsPerPerson,
+          {
+            positionNumber: positionIndex,
+            personNumber: personIndex,
+            peoplePerPosition
+          }
+        ));
+      }
+
+      // Perpindahan hanya setelah SELURUH orang di POS tersebut selesai.
+      if (positionIndex < count && movingSeconds > 0) {
+        steps.push(makeStep(
+          "moving",
+          "MOVING POS",
+          `Perpindahan menuju Pos ${positionIndex + 1}`,
+          movingSeconds,
+          { positionNumber: positionIndex + 1 }
+        ));
+      }
+    }
+
+    // BreakSesi hanya ditempatkan satu kali, setelah pos terakhir.
+    if (breakSeconds > 0) {
+      steps.push(makeStep(
+        "break-end",
+        "BREAK SESI",
+        "Istirahat akhir sesi",
+        breakSeconds
+      ));
+    }
+
+    if (!steps.length) {
+      throw new Error("Tidak ada fase waktu yang dapat dijalankan.");
+    }
+    return steps;
+  }
+
+  function stopTimer() {
+    if (state.timerId !== null) {
+      window.clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    state.running = false;
+    state.transitioning = false;
+  }
+
+  function updateControls() {
+    const hasSteps = state.steps.length > 0;
+    const canControl = !state.cloudEnabled || state.isLeader;
+    elements.select.disabled = state.activeRecords.length === 0 || !canControl || state.cloudSessionLocked;
+    elements.startPause.disabled = !hasSteps || state.completed || !canControl;
+    elements.startPause.textContent = state.running ? "Pause" : "Start";
+    elements.prev.disabled = !hasSteps || state.stepIndex <= 0 || state.running || !canControl;
+    elements.next.disabled = !hasSteps || state.stepIndex >= state.steps.length - 1 || state.running || !canControl;
+    elements.restart.disabled = !hasSteps || state.running || !canControl;
+    elements.reset.disabled = !hasSteps || !canControl;
+  }
+
+  function getCurrentStep() {
+    return state.steps[state.stepIndex] || null;
+  }
+
+  function renderProgress() {
+    if (!state.steps.length || !state.totalDuration) {
+      elements.progressText.textContent = "0%";
+      elements.progressBar.style.width = "0%";
+      return;
+    }
+    const completedDuration = state.steps
+      .slice(0, state.stepIndex)
+      .reduce((total, step) => total + step.duration, 0);
+    const current = getCurrentStep();
+    const currentElapsed = current ? Math.max(0, current.duration - state.remaining) : 0;
+    const elapsed = state.completed ? state.totalDuration : Math.min(state.totalDuration, completedDuration + currentElapsed);
+    const percent = Math.max(0, Math.min(100, (elapsed / state.totalDuration) * 100));
+    elements.progressText.textContent = `${Math.round(percent)}%`;
+    elements.progressBar.style.width = `${percent}%`;
+  }
+
+  function publishOperatorState() {
+    const step = getCurrentStep();
+    let positionNumber = null;
+    if (step?.kind === "position") {
+      const match = step.title.match(/^POS\s+(\d+)/i);
+      if (match) positionNumber = Number(match[1]);
+    } else if (step?.kind === "moving") {
+      const match = step.detail.match(/Pos\s+(\d+)/i);
+      if (match) positionNumber = Number(match[1]); // target POS while moving
+    }
+    const snapshot = {
+      running: state.running,
+      engaged: state.engaged || state.running || state.transitioning,
+      paused: Boolean(state.engaged && !state.running && !state.completed),
+      transitioning: state.transitioning,
+      completed: state.completed,
+      stepKind: step?.kind || null,
+      stepTitle: step?.title || "",
+      stepDetail: step?.detail || "",
+      stepIndex: state.stepIndex,
+      positionNumber,
+      remaining: state.running && !state.transitioning
+        ? Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000))
+        : Math.max(0, state.remaining),
+      deadline: state.running && !state.transitioning ? state.deadline : 0,
+      transitionEndsAt: state.transitioning ? state.transitionUntil : 0,
+      selectedSourceIndex: state.selectedSourceIndex,
+      sessionName: state.sessionName,
+      totalDuration: state.totalDuration
+    };
+    window.__operatorTimerState = snapshot;
+    window.dispatchEvent(new CustomEvent("operator-timer-state-updated", { detail: snapshot }));
+  }
+
+  function renderCountdown() {
+    const step = getCurrentStep();
+    publishOperatorState();
+    elements.timer.textContent = formatTime(state.remaining);
+    if (!step) {
+      elements.phaseName.textContent = "PILIH POS AKTIF";
+      elements.phaseDetail.textContent = "Timer akan tampil setelah pos dipilih.";
+      elements.nextUp.textContent = "Belum ada fase berikutnya";
+      elements.nextTime.textContent = "--:--";
+      renderProgress();
+      return;
+    }
+    elements.phaseName.textContent = step.title;
+    elements.phaseDetail.textContent = step.detail;
+    const upcoming = state.steps[state.stepIndex + 1];
+    elements.nextUp.textContent = upcoming ? `${upcoming.title} · ${upcoming.detail}` : "Tidak ada · fase terakhir";
+    elements.nextTime.textContent = upcoming ? formatTime(upcoming.duration) : "--:--";
+    renderProgress();
+  }
+
+  function renderTimeline() {
+    const oldScroll = elements.timeline.scrollTop;
+    elements.timeline.replaceChildren();
+    elements.timelineCount.textContent = `${state.steps.length} FASE`;
+
+    if (!state.steps.length) {
+      const empty = document.createElement("li");
+      empty.className = "op-timeline-empty";
+      empty.textContent = "Pilih pos aktif untuk menampilkan timeline.";
+      elements.timeline.appendChild(empty);
+      return;
+    }
+
+    state.steps.forEach((step, index) => {
+      const item = document.createElement("li");
+      item.className = "op-step";
+      if (index === state.stepIndex) item.classList.add("active");
+      if (index < state.stepIndex || state.completed) item.classList.add("done");
+
+      const stepIndex = document.createElement("span");
+      stepIndex.className = "op-step-index";
+      stepIndex.textContent = String(index + 1);
+
+      const copy = document.createElement("div");
+      copy.className = "op-step-copy";
+      const name = document.createElement("div");
+      name.className = "op-step-name";
+      name.textContent = step.title;
+      const detail = document.createElement("div");
+      detail.className = "op-step-detail";
+      detail.textContent = step.detail;
+      copy.append(name, detail);
+
+      const time = document.createElement("span");
+      time.className = "op-step-time";
+      time.textContent = formatTime(step.duration);
+      item.append(stepIndex, copy, time);
+      elements.timeline.appendChild(item);
+    });
+    elements.timeline.scrollTop = oldScroll;
+    const activeItem = elements.timeline.querySelector(".op-step.active");
+    if (activeItem && state.running) activeItem.scrollIntoView({ block: "nearest" });
+  }
+
+  function renderAll() {
+    renderCountdown();
+    renderTimeline();
+    updateControls();
+  }
+
+  function loadWaktu(rows) {
+    const previouslySelected = state.selectedSourceIndex;
+    const waktuAvailable = window.__operatorWaktuAvailable === true;
+    state.activeRecords = (Array.isArray(rows) ? rows : [])
+      .map((row, sourceIndex) => ({ row: row || {}, sourceIndex }))
+      .filter(item => upper(item.row.Keaktifan) === "AKTIF");
+
+    elements.select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = !waktuAvailable
+      ? "Array Waktu belum diterima"
+      : (state.activeRecords.length ? "Pilih pos aktif…" : "Tidak ada pos aktif");
+    elements.select.appendChild(placeholder);
+
+    state.activeRecords.forEach(item => {
+      const option = document.createElement("option");
+      option.value = String(item.sourceIndex);
+      const label = positionName(item.row);
+      const count = configuredPositionCount(item.row.JumlahPos);
+      const capacity = parseCapacity(item.row.OrangPerPos);
+      option.textContent = `${label} · ${count || "?"} Pos · ${capacity} orang/POS · ${String(item.row.MenitPos ?? "-")} menit/orang`;
+      elements.select.appendChild(option);
+    });
+    elements.select.disabled = state.activeRecords.length === 0;
+    window.dispatchEvent(new CustomEvent("operator-waktu-list-updated"));
+
+    setDataStatus(
+      !waktuAvailable
+        ? "ARRAY WAKTU TIDAK DITERIMA"
+        : (state.activeRecords.length ? `${state.activeRecords.length} POS AKTIF` : "Tidak ada pos aktif"),
+      !waktuAvailable ? "empty" : (state.activeRecords.length ? "ready" : "empty")
+    );
+
+    const stillAvailable = state.activeRecords.find(item => item.sourceIndex === previouslySelected);
+    if (stillAvailable) {
+      elements.select.value = String(previouslySelected);
+      state.selectedSourceIndex = previouslySelected;
+      elements.summary.textContent = `${positionName(stillAvailable.row)} · ${configuredPositionCount(stillAvailable.row.JumlahPos)} pos · ${parseCapacity(stillAvailable.row.OrangPerPos)} orang/pos · ${stillAvailable.row.MenitPos ?? "-"} menit/orang`;
+      return;
+    }
+
+    if (previouslySelected !== null) {
+      stopTimer();
+      state.selectedSourceIndex = null;
+      state.steps = [];
+      state.stepIndex = 0;
+      state.remaining = 0;
+      state.totalDuration = 0;
+      state.completed = false;
+      state.sessionName = "";
+      state.lastBeepSecond = null;
+      state.lastAnnouncedPositionStep = null;
+      elements.summary.textContent = "Pos sebelumnya tidak lagi berstatus AKTIF.";
+      renderAll();
+    } else {
+      elements.summary.textContent = !waktuAvailable
+        ? "Backend belum mengirim array Waktu. Tambahkan Waktu: read(\"Waktu\") pada doGet() lalu deploy versi baru Apps Script."
+        : (state.activeRecords.length
+          ? "Pilih pos untuk membuat urutan waktu."
+          : "Array Waktu diterima, tetapi belum ada baris dengan Keaktifan = AKTIF.");
+      renderAll();
+    }
+  }
+
+  function selectPosition(sourceIndex) {
+    const item = state.activeRecords.find(record => String(record.sourceIndex) === String(sourceIndex));
+    stopTimer();
+    state.selectedSourceIndex = item ? item.sourceIndex : null;
+    elements.select.value = item ? String(item.sourceIndex) : "";
+    window.dispatchEvent(new CustomEvent("operator-position-selected", {
+      detail: { sourceIndex: state.selectedSourceIndex, sessionName: item ? positionName(item.row) : "" }
+    }));
+    state.steps = [];
+    state.stepIndex = 0;
+    state.remaining = 0;
+    state.totalDuration = 0;
+    state.engaged = false;
+    state.completed = false;
+    state.sessionName = "";
+    state.lastBeepSecond = null;
+    state.lastAnnouncedPositionStep = null;
+
+    if (!item) {
+      elements.summary.textContent = "Pilih pos untuk membuat urutan waktu.";
+      setNotice("Belum ada pos yang dipilih.");
+      renderAll();
+      return;
+    }
+
+    try {
+      state.steps = buildTimeline(item.row);
+      state.totalDuration = state.steps.reduce((total, step) => total + step.duration, 0);
+      state.remaining = state.steps[0].duration;
+      state.sessionName = positionName(item.row);
+      elements.summary.textContent = `${state.sessionName} · ${configuredPositionCount(item.row.JumlahPos)} pos · ${parseCapacity(item.row.OrangPerPos)} orang/pos · ${item.row.MenitPos ?? "-"} menit/orang · ${formatTime(state.totalDuration)} total`;
+      setNotice("Timeline berhasil dibuat. Tekan Start untuk memulai.");
+    } catch (error) {
+      elements.summary.textContent = "Konfigurasi pos belum valid.";
+      setNotice(error.message || "Konfigurasi waktu tidak valid.", true);
+    }
+    renderAll();
+  }
+
+  function getAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+
+    if (!state.audioContext) {
+      state.audioContext = new AudioContextClass();
+      state.masterGain = state.audioContext.createGain();
+      state.masterGain.gain.value = 1.0;
+
+      state.compressor = state.audioContext.createDynamicsCompressor();
+      state.compressor.threshold.value = -16;
+      state.compressor.knee.value = 6;
+      state.compressor.ratio.value = 16;
+      state.compressor.attack.value = 0.003;
+      state.compressor.release.value = 0.15;
+
+      state.masterGain.connect(state.compressor);
+      state.compressor.connect(state.audioContext.destination);
+    }
+
+    if (state.audioContext.state === "suspended") {
+      state.audioContext.resume().catch(() => {});
+    }
+    return state.audioContext;
+  }
+
+  // Semua nada melewati master GainNode (1.0) dan compressor agar tetap nyaring.
+  function scheduleTone(context, frequency, type, startAt, duration, peak = 0.9, attack = 0.006, release = 0.025) {
+    const start = Math.max(context.currentTime, startAt ?? context.currentTime);
+    const osc = context.createOscillator();
+    const envelope = context.createGain();
+    const safeDuration = Math.max(0.04, duration);
+    const safeAttack = Math.min(attack, safeDuration / 3);
+    const safeRelease = Math.min(release, safeDuration / 3);
+
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequency, start);
+    envelope.gain.setValueAtTime(0.0001, start);
+    envelope.gain.linearRampToValueAtTime(peak, start + safeAttack);
+    envelope.gain.setValueAtTime(peak, start + safeDuration - safeRelease);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, start + safeDuration);
+
+    osc.connect(envelope);
+    envelope.connect(state.masterGain);
+    osc.start(start);
+    osc.stop(start + safeDuration + 0.01);
+  }
+
+  function playStartPos(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    const start = startAt ?? context.currentTime;
+    // Bel listrik/horn: dua frekuensi square yang berbunyi bersamaan.
+    scheduleTone(context, 700, "square", start, 0.8, 0.92, 0.004, 0.035);
+    scheduleTone(context, 1050, "square", start, 0.8, 0.72, 0.004, 0.035);
+    return true;
+  }
+
+  function playPosCountdown(secondsLeft, startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    const frequency = secondsLeft <= 3 ? 1500 : 1200;
+    scheduleTone(context, frequency, "square", startAt ?? context.currentTime, 0.15, 0.95, 0.003, 0.025);
+    return true;
+  }
+
+  function playEndPos(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    const start = startAt ?? context.currentTime;
+    // Buzzer akhir pos: suara kontinu 2,2 detik, sawtooth + square.
+    scheduleTone(context, 320, "sawtooth", start, 2.2, 1.0, 0.004, 0.045);
+    scheduleTone(context, 480, "square", start, 2.2, 0.76, 0.004, 0.045);
+    return true;
+  }
+
+  function playBreakWarning(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    const start = startAt ?? context.currentTime;
+    // Dua kali double-beep: 900 Hz lalu 1100 Hz, diulang dua kali.
+    [900, 1100, 900, 1100].forEach((frequency, index) => {
+      scheduleTone(context, frequency, "square", start + index * 0.22, 0.13, 0.82, 0.003, 0.025);
+    });
+    return true;
+  }
+
+  function playMovingCountdown(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    scheduleTone(context, 1000, "square", startAt ?? context.currentTime, 0.15, 0.78, 0.003, 0.025);
+    return true;
+  }
+
+  function playBreakTick(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    scheduleTone(context, 760, "square", startAt ?? context.currentTime, 0.07, 0.32, 0.002, 0.018);
+    return true;
+  }
+
+  function playEndBreak(startAt) {
+    const context = getAudioContext();
+    if (!context) return false;
+    const start = startAt ?? context.currentTime;
+    // Chime akhir break: tiga nada harmonis, berbeda dari buzzer akhir pos.
+    [880, 1175, 1397].forEach((frequency, index) => {
+      const noteStart = start + index * 0.5;
+      scheduleTone(context, frequency, "triangle", noteStart, 0.43, 0.82, 0.012, 0.09);
+      scheduleTone(context, frequency * 2, "square", noteStart, 0.43, 0.22, 0.012, 0.09);
+    });
+    return true;
+  }
+
+  function announcePositionStart() {
+    const step = getCurrentStep();
+    if (!step || step.kind !== "position") return;
+    if (state.lastAnnouncedPositionStep === state.stepIndex) return;
+    if (playStartPos()) state.lastAnnouncedPositionStep = state.stepIndex;
+  }
+
+  function playAllSoundTests() {
+    const context = getAudioContext();
+    if (!context) {
+      setNotice("Web Audio API tidak didukung oleh browser ini.", true);
+      return false;
+    }
+    const start = context.currentTime + 0.08;
+    playStartPos(start);
+    playPosCountdown(10, start + 0.95);
+    playPosCountdown(2, start + 1.25);
+    playEndPos(start + 1.65);
+    playBreakWarning(start + 4.0);
+    playMovingCountdown(start + 4.95);
+    playBreakTick(start + 5.15);
+    playEndBreak(start + 5.45);
+    setNotice("Tes semua suara berjalan sekitar 7 detik. Pastikan volume perangkat memadai.");
+    return true;
+  }
+
+  function finishPhaseTransition(now) {
+    state.transitioning = false;
+    if (state.stepIndex < state.steps.length - 1) {
+      state.stepIndex += 1;
+      state.remaining = state.steps[state.stepIndex].duration;
+      state.deadline = now + state.remaining * 1000;
+      state.lastBeepSecond = null;
+      announcePositionStart();
+      renderAll();
+      return;
+    }
+
+    stopTimer();
+    state.completed = true;
+    state.engaged = false;
+    state.remaining = 0;
+    setNotice("Seluruh fase sesi selesai.");
+    renderAll();
+  }
+
+  function tick() {
+    if (!state.running) return;
+    const now = Date.now();
+    if (state.transitioning) {
+      if (now >= state.transitionUntil) finishPhaseTransition(now);
+      return;
+    }
+
+    const step = getCurrentStep();
+    if (!step) return;
+
+    const millisecondsLeft = state.deadline - now;
+    const secondsLeft = Math.max(0, Math.ceil(millisecondsLeft / 1000));
+
+    if (millisecondsLeft <= 0) {
+      state.remaining = 0;
+      renderCountdown();
+
+      let soundHoldMs = 80;
+      if (step.kind === "position") {
+        playEndPos();
+        soundHoldMs = 2200;
+      } else if (step.kind === "break-end") {
+        playEndBreak();
+        soundHoldMs = 1500;
+      }
+      // Moving berakhir tanpa buzzer; transisi menuju pos berikutnya tetap otomatis.
+      state.transitioning = true;
+      state.transitionUntil = now + soundHoldMs;
+      return;
+    }
+
+    const changed = secondsLeft !== state.remaining;
+    if (changed) state.remaining = secondsLeft;
+
+    if (secondsLeft !== state.lastBeepSecond) {
+      state.lastBeepSecond = secondsLeft;
+      if (step.kind === "position" && secondsLeft >= 1 && secondsLeft <= 10) {
+        playPosCountdown(secondsLeft);
+      } else if (step.kind === "moving" && secondsLeft >= 1 && secondsLeft <= 3) {
+        playMovingCountdown();
+      } else if (step.kind === "break-end" && secondsLeft === 20) {
+        playBreakWarning();
+      } else if (step.kind === "break-end" && secondsLeft >= 1 && secondsLeft <= 5) {
+        playBreakTick();
+      }
+    }
+
+    if (changed) renderCountdown();
+  }
+
+  function startTimer() {
+    if (!state.steps.length || state.completed) return;
+    const context = getAudioContext();
+    if (!context) setNotice("Web Audio API tidak didukung; timer tetap berjalan tanpa suara.", true);
+
+    if (state.remaining <= 0) {
+      if (state.stepIndex >= state.steps.length - 1) return;
+      state.stepIndex += 1;
+      state.remaining = state.steps[state.stepIndex].duration;
+      state.transitioning = false;
+      state.lastBeepSecond = null;
+      renderAll();
+    }
+
+    state.engaged = true;
+    state.running = true;
+    state.deadline = Date.now() + state.remaining * 1000;
+    announcePositionStart();
+    state.timerId = window.setInterval(tick, 60);
+    if (context) setNotice("Timer berjalan. Setiap orang mendapat countdown suara 10–1 detik; moving countdown 3 detik; break warning pada 20 detik.");
+    updateControls();
+    publishOperatorState();
+  }
+
+  function pauseTimer() {
+    if (!state.running) return;
+    if (!state.transitioning) {
+      state.remaining = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+    }
+    stopTimer();
+    setNotice("Timer dijeda.");
+    renderAll();
+  }
+
+  function goToStep(index) {
+    if (!state.steps.length || index < 0 || index >= state.steps.length) return;
+    stopTimer();
+    state.stepIndex = index;
+    state.remaining = state.steps[index].duration;
+    state.completed = false;
+    state.lastBeepSecond = null;
+    state.lastAnnouncedPositionStep = null;
+    setNotice(`Berpindah ke fase ${index + 1}. Timer dalam keadaan jeda.`);
+    renderAll();
+  }
+
+  function nextStep() {
+    if (state.stepIndex >= state.steps.length - 1) return;
+    goToStep(state.stepIndex + 1);
+  }
+
+  function previousStep() {
+    if (state.stepIndex <= 0) return;
+    goToStep(state.stepIndex - 1);
+  }
+
+  function restartStep() {
+    if (!state.steps.length) return;
+    stopTimer();
+    const current = getCurrentStep();
+    state.remaining = current ? current.duration : 0;
+    state.completed = false;
+    state.lastBeepSecond = null;
+    state.lastAnnouncedPositionStep = null;
+    setNotice("Fase aktif diulang dari durasi awal.");
+    renderAll();
+  }
+
+  function resetSession() {
+    if (!state.steps.length) return;
+    stopTimer();
+    state.stepIndex = 0;
+    state.remaining = state.steps[0].duration;
+    state.engaged = false;
+    state.completed = false;
+    state.lastBeepSecond = null;
+    state.lastAnnouncedPositionStep = null;
+    setNotice("Sesi direset ke fase pertama.");
+    renderAll();
+  }
+
+
+  function stopRemoteTimer() {
+    if (state.remoteTimerId !== null) {
+      window.clearInterval(state.remoteTimerId);
+      state.remoteTimerId = null;
+    }
+    state.remoteActive = false;
+  }
+
+  function remoteTick() {
+    if (!state.remoteActive || !state.running) return;
+    if (state.transitioning) {
+      state.remaining = 0;
+      return;
+    }
+    const step = getCurrentStep();
+    if (!step) return;
+    const millisecondsLeft = state.deadline - Date.now();
+    const secondsLeft = Math.max(0, Math.ceil(millisecondsLeft / 1000));
+    const boundaryToken = `${window.__operatorCloudSessionNo || 1}:${state.stepIndex}`;
+
+    if (millisecondsLeft <= 0 && state.remoteBoundaryPlayed !== boundaryToken) {
+      state.remoteBoundaryPlayed = boundaryToken;
+      state.remaining = 0;
+      if (step.kind === "position") playEndPos();
+      else if (step.kind === "break-end") playEndBreak();
+      renderCountdown();
+      return;
+    }
+
+    if (secondsLeft !== state.remaining) {
+      state.remaining = secondsLeft;
+      if (secondsLeft !== state.lastBeepSecond) {
+        state.lastBeepSecond = secondsLeft;
+        if (step.kind === "position" && secondsLeft >= 1 && secondsLeft <= 10) {
+          playPosCountdown(secondsLeft);
+        } else if (step.kind === "moving" && secondsLeft >= 1 && secondsLeft <= 3) {
+          playMovingCountdown();
+        } else if (step.kind === "break-end" && secondsLeft === 20) {
+          playBreakWarning();
+        } else if (step.kind === "break-end" && secondsLeft >= 1 && secondsLeft <= 5) {
+          playBreakTick();
+        }
+      }
+      renderCountdown();
+    }
+  }
+
+  function setCloudRole(isLeader) {
+    state.cloudEnabled = true;
+    state.isLeader = Boolean(isLeader);
+    if (state.isLeader && state.remoteActive) {
+      stopRemoteTimer();
+      if (state.running && state.timerId === null) {
+        state.timerId = window.setInterval(tick, 60);
+      }
+      window.__operatorTimerLocalLeaderOwnsTimer = true;
+      renderAll();
+      publishOperatorState();
+    } else if (!state.isLeader && state.timerId !== null) {
+      if (state.timerId !== null) window.clearInterval(state.timerId);
+      state.timerId = null;
+      state.remoteActive = Boolean(state.running);
+      if (state.remoteActive && state.remoteTimerId === null) {
+        state.remoteTimerId = window.setInterval(remoteTick, 100);
+      }
+      renderAll();
+    }
+    updateControls();
+  }
+
+  function applyRemoteState(snapshot) {
+    if (!snapshot) return;
+    window.__applyingOperatorRemoteState = true;
+    if (snapshot.selectedSourceIndex !== undefined && snapshot.selectedSourceIndex !== null
+        && String(snapshot.selectedSourceIndex) !== String(state.selectedSourceIndex)) {
+      selectPosition(snapshot.selectedSourceIndex);
+    }
+    const nextPhaseKey = `${snapshot.sessionNo || 1}:${snapshot.stepIndex ?? 0}:${snapshot.stepKind || ""}`;
+    const phaseChanged = state.remotePhaseKey && state.remotePhaseKey !== nextPhaseKey;
+    state.remotePhaseKey = nextPhaseKey;
+    state.stepIndex = Math.max(0, Math.min(state.steps.length - 1, Number(snapshot.stepIndex) || 0));
+    state.running = Boolean(snapshot.running);
+    state.engaged = Boolean(snapshot.engaged);
+    state.completed = Boolean(snapshot.completed);
+    state.transitioning = Boolean(snapshot.transitioning);
+    state.remaining = Math.max(0, Number(snapshot.remaining) || 0);
+    state.deadline = Number(snapshot.localDeadline) || 0;
+    state.transitionUntil = Number(snapshot.localTransitionEndsAt) || 0;
+    state.totalDuration = Number(snapshot.totalDuration) || state.totalDuration;
+    state.remoteActive = Boolean(state.running && !state.isLeader);
+    if (state.timerId !== null && !state.isLeader) {
+      window.clearInterval(state.timerId);
+      state.timerId = null;
+    }
+    if (state.remoteActive && state.remoteTimerId === null) {
+      state.remoteTimerId = window.setInterval(remoteTick, 100);
+    } else if (!state.remoteActive) {
+      stopRemoteTimer();
+    }
+    if (state.isLeader && state.running && state.timerId === null) {
+      state.timerId = window.setInterval(tick, 60);
+    }
+    if (phaseChanged && !state.isLeader && getCurrentStep()?.kind === "position") {
+      playStartPos();
+    }
+    state.lastBeepSecond = null;
+    state.remoteBoundaryPlayed = state.transitioning
+      ? `${snapshot.sessionNo || 1}:${state.stepIndex}` : "";
+    renderAll();
+    window.__applyingOperatorRemoteState = false;
+  }
+
+  function resetForCloudSession() {
+    stopTimer();
+    stopRemoteTimer();
+    state.stepIndex = 0;
+    state.remaining = state.steps[0]?.duration || 0;
+    state.engaged = false;
+    state.running = false;
+    state.completed = false;
+    state.transitioning = false;
+    state.deadline = 0;
+    state.lastBeepSecond = null;
+    state.lastAnnouncedPositionStep = null;
+    state.remotePhaseKey = "";
+    renderAll();
+  }
+
+  function startFromLobby() {
+    if (!state.cloudEnabled || !state.isLeader || !state.steps.length) return false;
+    if (state.completed) resetForCloudSession();
+    window.__operatorTimerLocalLeaderOwnsTimer = true;
+    startTimer();
+    return state.running;
+  }
+
+  function unlockAudio() {
+    const context = getAudioContext();
+    if (context && context.state === "suspended") context.resume().catch(() => {});
+    return Boolean(context);
+  }
+
+  function hasSelectedPosition() { return Boolean(state.steps.length && state.selectedSourceIndex !== null); }
+  function setCloudSessionActive(active) {
+    state.cloudSessionLocked = Boolean(active);
+    updateControls();
+  }
+
+  window.OperatorTimer = {
+    setCloudRole,
+    setCloudSessionActive,
+    applyRemoteState,
+    resetForCloudSession,
+    startFromLobby,
+    unlockAudio,
+    hasSelectedPosition,
+    getSelectedSourceIndex: () => state.selectedSourceIndex,
+    getSessionName: () => state.sessionName,
+    setNotice
+  };
+
+  elements.toOperator.addEventListener("click", () => setView("operator"));
+  elements.toPractitioner.addEventListener("click", () => setView("practitioner"));
+  elements.select.addEventListener("change", event => selectPosition(event.target.value));
+  elements.startPause.addEventListener("click", () => state.running ? pauseTimer() : startTimer());
+  elements.prev.addEventListener("click", previousStep);
+  elements.next.addEventListener("click", nextStep);
+  elements.restart.addEventListener("click", restartStep);
+  elements.reset.addEventListener("click", resetSession);
+  elements.testSound.addEventListener("click", async () => {
+    const context = getAudioContext();
+    if (!context) {
+      setNotice("Web Audio API tidak didukung oleh browser ini.", true);
+      return;
+    }
+    try {
+      if (context.state === "suspended") await context.resume();
+      playAllSoundTests();
+    } catch (error) {
+      console.error(error);
+      setNotice("Audio tidak dapat diputar. Periksa izin dan volume browser.", true);
+    }
+  });
+
+  window.addEventListener("operator-waktu-updated", event => {
+    loadWaktu(event.detail);
+  });
+
+  // If data is assigned before this controller initializes, it can still be consumed here.
+  if (Array.isArray(window.__operatorWaktu)) loadWaktu(window.__operatorWaktu);
+  renderAll();
+  publishOperatorState();
+})();
+</script>
+
+
+
+<script>
+/* ===================== UNIFIED REALTIME ROOM / POS MAP ===================== */
+(() => {
+  "use strict";
+  const room = document.getElementById("room");
+  if (!room) return;
+
+  const $ = id => document.getElementById(id);
+  const rows = ["A", "B", "C", "D", "E", "F", "G", "H"];
+  const lastNames = new Map();
+  const normalizeRoom = value => String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const isVisual1 = value => normalizeRoom(value).includes("VISUAL1");
+  const isVisual2 = value => normalizeRoom(value).includes("VISUAL2");
+  const upper = value => String(value ?? "").trim().toLocaleUpperCase("id-ID");
+  const parseSeconds = value => {
+    const n = Number.parseFloat(String(value ?? "").trim().replace(",", "."));
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 60) : 0;
+  };
+  const pad = value => String(value).padStart(2, "0");
+  const formatMMSS = value => {
+    const sec = Math.max(0, Math.floor(value || 0));
+    return `${pad(Math.floor(sec / 60))}:${pad(sec % 60)}`;
+  };
+  const formatHM = value => `${pad(Math.floor(value / 3600))}.${pad(Math.floor((value % 3600) / 60))}`;
+
+  function add(content, r, c, rs = 1, cs = 1, cls = "axis") {
+    const el = document.createElement("div");
+    el.className = cls;
+    el.style.gridRow = `${r} / span ${rs}`;
+    el.style.gridColumn = `${c} / span ${cs}`;
+    el.textContent = content;
+    room.appendChild(el);
+    return el;
+  }
+
+  add("", 1, 1);
+  for (let c = 1; c <= 11; c++) add(c, 1, c + 1);
+  rows.forEach((value, index) => add(value, index + 2, 1));
+  for (let r = 2; r <= 9; r++) {
+    for (let c = 2; c <= 12; c++) add("", r, c, 1, 1, "floor");
+  }
+
+  const tables = [
+    { r: 3, c: 3, positions: [{ name: "POS 10", r: 1, c: 1 }, { name: "POS 9", r: 1, c: 4 }, { name: "POS 6", r: 2, c: 3 }] },
+    { r: 3, c: 8, positions: [{ name: "POS 8", r: 1, c: 4 }, { name: "POS 7", r: 2, c: 2 }] },
+    { r: 6, c: 3, positions: [{ name: "POS 5", r: 1, c: 1 }, { name: "POS 1", r: 2, c: 3 }] },
+    { r: 6, c: 8, positions: [{ name: "POS 4", r: 1, c: 1 }, { name: "POS 3", r: 1, c: 4 }, { name: "POS 2", r: 2, c: 3 }] }
+  ];
+  tables.forEach(table => {
+    const area = document.createElement("div");
+    area.className = "table-area";
+    area.style.gridRow = `${table.r} / span 2`;
+    area.style.gridColumn = `${table.c} / span 4`;
+    table.positions.forEach(position => {
+      const label = document.createElement("div");
+      const match = position.name.match(/(\d+)/);
+      const posNumber = match ? Number(match[1]) : 0;
+      label.className = "pos pos-empty";
+      label.dataset.pos = String(posNumber);
+      label.style.gridRow = position.r;
+      label.style.gridColumn = position.c;
+      const number = document.createElement("span");
+      number.className = "pos-number";
+      number.textContent = `POS ${posNumber}`;
+      const names = document.createElement("div");
+      names.className = "pos-names";
+      const emptyName = document.createElement("span");
+      emptyName.className = "pos-person is-empty";
+      emptyName.textContent = "Kosong";
+      names.appendChild(emptyName);
+      label.append(number, names);
+      area.appendChild(label);
+    });
+    room.appendChild(area);
+  });
+  add("OPERATOR", 8, 2, 2, 1, "operator");
+  add("PINTU", 9, 8, 1, 1, "door");
+
+  const posElements = [...room.querySelectorAll(".pos[data-pos]")];
+  const rotationBadge = $("rotationBadge");
+  const roomPhaseBadge = $("roomPhaseBadge");
+  const roomCountdown = $("roomCountdown");
+  const rotationDetail = $("rotationDetail");
+  const roomMessage = $("roomMessage");
+
+  function activeRotationConfig(waktuRows) {
+    const active = (Array.isArray(waktuRows) ? waktuRows : []).filter(row => upper(row?.Keaktifan) === "AKTIF");
+    const selected = active.find(row => upper(row?.NamaPos).includes("WAWANCARA"))
+      || active.find(row => parseInt(row?.JumlahPos, 10) > 1)
+      || active[0];
+    if (!selected) return {
+      name: "Wawancara", count: 10, requestedCount: 10, capacity: 1,
+      personSeconds: 150, positionSeconds: 150,
+      movingSeconds: 30, breakSeconds: 300, configured: false
+    };
+    const parsedCount = Number.parseInt(String(selected.JumlahPos ?? "").trim(), 10) || 10;
+    const requestedCount = Math.max(1, parsedCount);
+    // Denah fisik saat ini memiliki sepuluh lokasi POS. Nilai lebih kecil
+    // akan menyembunyikan lokasi yang tidak digunakan; nilai >10 diberi peringatan.
+    const count = Math.max(1, Math.min(posElements.length, requestedCount));
+    const parsedCapacity = Number.parseInt(String(selected.OrangPerPos ?? "").trim(), 10);
+    const capacity = Number.isFinite(parsedCapacity) && parsedCapacity > 0 ? parsedCapacity : 1;
+    const personSeconds = parseSeconds(selected.MenitPos);
+    return {
+      name: String(selected.NamaPos || "Wawancara").trim(),
+      count, requestedCount, capacity,
+      personSeconds,
+      // Waktu satu POS adalah durasi per orang dikalikan kapasitas.
+      positionSeconds: personSeconds * capacity,
+      movingSeconds: parseSeconds(selected.MovingPos),
+      breakSeconds: parseSeconds(selected.BreakSesi),
+      configured: true
+    };
+  }
+
+  function groupParticipants(groups, groupName) {
+    const entries = Array.isArray(groups) ? groups : [];
+    const found = entries.find(([key]) => String(key).trim() === String(groupName).trim());
+    return found && Array.isArray(found[1])
+      ? [...found[1]].sort((a, b) => Number(a.no) - Number(b.no))
+      : [];
+  }
+
+  function fillPositions(participants, count, rotation, capacity = 1) {
+    const safeCount = Math.max(1, Math.min(posElements.length, Number.parseInt(count, 10) || 10));
+    const safeCapacity = Math.max(1, Number.parseInt(capacity, 10) || 1);
+    const slots = Array.from({ length: safeCount }, () => []);
+    const orderedParticipants = (Array.isArray(participants) ? [...participants] : [])
+      .sort((a, b) => Number(a.no) - Number(b.no));
+
+    // No dapat berupa nomor global antar kelompok (mis. 37–54).
+    // Karena itu, pemetaan memakai indeks urutan di dalam kelompok, bukan No mentah.
+    orderedParticipants.forEach((person, index) => {
+      const startingPosition = (Math.floor(index / safeCapacity) % safeCount) + 1;
+      const currentPosition = ((startingPosition - 1 + rotation) % safeCount) + 1;
+      const name = String(person.name ?? "").trim();
+      if (name) slots[currentPosition - 1].push(name);
+    });
+
+    posElements.forEach(element => {
+      const position = Number(element.dataset.pos);
+      const isConfiguredPosition = position <= safeCount;
+      element.hidden = !isConfiguredPosition;
+      const names = isConfiguredPosition ? slots[position - 1] : [];
+      const namesContainer = element.querySelector(".pos-names");
+      const previousNames = lastNames.get(position) || [];
+      const currentNames = names.length ? names : ["Kosong"];
+      const changed = previousNames.length !== currentNames.length
+        || previousNames.some((name, index) => name !== currentNames[index]);
+
+      namesContainer.replaceChildren();
+      currentNames.forEach((personName, index) => {
+        const line = document.createElement("span");
+        line.className = "pos-person";
+        if (!names.length) line.classList.add("is-empty");
+        line.textContent = personName;
+        line.title = personName;
+        if (changed && names.length) line.classList.add("pos-changed");
+        namesContainer.appendChild(line);
+      });
+
+      const accessibleNames = names.length ? names.join(", ") : "Kosong";
+      namesContainer.title = names.length ? names.join("\n") : "Tidak ada peserta pada posisi ini";
+      namesContainer.setAttribute("aria-label", accessibleNames);
+      element.classList.toggle("pos-empty", names.length === 0);
+      element.classList.toggle("pos-active", names.length > 0);
+      element.setAttribute("aria-label", `POS ${position}: ${accessibleNames}`);
+      lastNames.set(position, [...currentNames]);
+      element.classList.remove("is-moving");
+    });
+  }
+
+  function renderStatus(status, countdown, detail, moving) {
+    const label = status || "PREVIEW POS AWAL";
+    roomPhaseBadge.textContent = label;
+    roomPhaseBadge.dataset.state = moving ? "moving" : (label.includes("BREAK") ? "break" : "ready");
+    rotationBadge.textContent = label;
+    rotationBadge.dataset.state = moving ? "moving" : (label.includes("BREAK") ? "break" : "ready");
+    roomCountdown.textContent = Number.isFinite(countdown) ? formatMMSS(countdown) : "--:--";
+    rotationDetail.textContent = detail || "";
+  }
+
+  function renderEmptyMap(message) {
+    fillPositions([], 10, 0, 1);
+    renderStatus("BELUM ADA ROTASI", null, "Menunggu sesi kelompok Visual 1.", false);
+    roomMessage.textContent = message;
+  }
+
+  function updateMap() {
+    const data = window.__practitionerLiveData;
+    if (!data) {
+      renderEmptyMap("Menunggu data dari Google Sheets / Apps Script.");
+      return;
+    }
+
+    const config = activeRotationConfig(data.waktu);
+    const count = config.count || 10;
+    const activeVisual1 = (data.active || []).find(session => isVisual1(session.room));
+    const nextVisual1 = (data.sessions || [])
+      .filter(session => session.valid && session.start > data.nowSec && isVisual1(session.room))
+      .sort((a, b) => a.start - b.start || a.group.localeCompare(b.group, undefined, { numeric: true }))[0];
+    const targetSession = activeVisual1 || nextVisual1;
+
+    if (!targetSession) {
+      renderEmptyMap(config.configured
+        ? "Tidak ada sesi Visual 1 yang sedang berlangsung atau terjadwal berikutnya. Visual 2 tetap ditampilkan pada panel sesi."
+        : "Konfigurasi Waktu belum tersedia; denah menunggu jadwal Visual 1.");
+      return;
+    }
+
+    if (config.requestedCount > posElements.length) {
+      fillPositions([], posElements.length, 0, 1);
+      renderStatus("JUMLAH POS MELEBIHI DENAH", null,
+        `Konfigurasi Waktu meminta ${config.requestedCount} POS, sedangkan denah fisik menyediakan ${posElements.length} POS.`, false);
+      roomMessage.textContent = `Konfigurasi belum dapat dipetakan: ubah JumlahPos menjadi maksimal ${posElements.length}, atau sesuaikan denah fisik terlebih dahulu.`;
+      return;
+    }
+
+    const isPreview = !activeVisual1;
+    const participants = groupParticipants(data.groups, targetSession.group);
+    let rotation = 0;
+    let phase = isPreview ? "PREVIEW POS AWAL" : "MENYIAPKAN ROTASI";
+    let remaining = null;
+    let moving = false;
+    let detail = `Kelompok ${targetSession.group} · ${targetSession.room || "Visual 1"} · ${isPreview ? `Mulai pukul ${formatHM(targetSession.start)} WIB` : `${formatHM(targetSession.start)}–${formatHM(targetSession.end)} WIB`}`;
+    let message = isPreview
+      ? `Preview Pos Awal — Kelompok ${targetSession.group} (Mulai Pukul ${formatHM(targetSession.start)} WIB)`
+      : `Kelompok ${targetSession.group} · ${participants.length} peserta · Rotasi searah jarum jam`;
+
+    const operator = window.__operatorTimerState;
+    // Sesi operator tetap menjadi sumber utama saat berjalan maupun dijeda.
+    // Jika dijeda, posisi dan sisa waktu dibekukan agar denah tidak kembali
+    // mengikuti jam jadwal dan melompat ke putaran lain.
+    const operatorConfigMatches = Boolean(operator?.engaged || operator?.running)
+      && upper(operator.sessionName) === upper(config.name)
+      && activeVisual1;
+
+    if (operatorConfigMatches) {
+      const position = Math.max(1, Math.min(count, Number(operator.positionNumber) || 1));
+      if (operator.stepKind === "position") {
+        rotation = position - 1;
+        const personMatch = String(operator.stepDetail || "").match(/Orang\s+(\d+)\s*\/\s*(\d+)/i);
+        const personLabel = personMatch ? ` · ORANG ${personMatch[1]}/${personMatch[2]}` : "";
+        phase = `SEDANG WAWANCARA · PUTARAN ${rotation + 1}/${count}${personLabel}`;
+      } else if (operator.stepKind === "moving") {
+        // positionNumber pada fase moving adalah POS TUJUAN; peserta tetap
+        // berada di POS asal sampai fase moving selesai, sama seperti mode jam WIB.
+        rotation = Math.max(0, Math.min(count - 1, position - 2));
+        phase = `MOVING POS · PINDAH KE POS ${Math.min(count, rotation + 2)}`;
+        moving = true;
+      } else if (operator.stepKind === "break-end") {
+        rotation = count - 1;
+        phase = "BREAK SESI";
+      } else {
+        phase = "TIMER OPERATOR BERJALAN";
+      }
+      remaining = operator.remaining;
+      if (operator.paused) phase += " · DIJEDA";
+      detail = `Sinkron Operator · Kelompok ${targetSession.group} · ${operator.stepTitle || operator.sessionName}`;
+      message = operator.paused
+        ? "Timer Operator dijeda; posisi peserta dan countdown denah ikut dibekukan."
+        : "Denah tersinkron langsung dengan fase Timer Operator yang sedang berjalan.";
+    } else if (!isPreview) {
+      const elapsed = Math.max(0, data.nowSec - targetSession.start);
+      if (config.positionSeconds > 0) {
+        const cycleSeconds = config.positionSeconds + config.movingSeconds;
+        if (cycleSeconds > 0) {
+          rotation = Math.min(count - 1, Math.floor(elapsed / cycleSeconds));
+          const withinCycle = elapsed % cycleSeconds;
+          const lastPositionStart = (count - 1) * cycleSeconds;
+          const lastPositionElapsed = elapsed - lastPositionStart;
+          const lastPositionTotal = config.positionSeconds;
+
+          if (rotation < count - 1 && config.movingSeconds > 0 && withinCycle >= config.positionSeconds) {
+            phase = `MOVING POS · PINDAH KE POS ${rotation + 2}`;
+            remaining = Math.max(0, cycleSeconds - withinCycle);
+            moving = true;
+          } else if (rotation === count - 1 && lastPositionElapsed >= lastPositionTotal) {
+            const breakElapsed = lastPositionElapsed - lastPositionTotal;
+            if (config.breakSeconds > 0 && breakElapsed < config.breakSeconds) {
+              phase = "BREAK SESI";
+              remaining = config.breakSeconds - breakElapsed;
+            } else {
+              phase = "ROTASI SELESAI";
+              remaining = 0;
+            }
+          } else {
+            const elapsedWithinPosition = Math.max(0, rotation === count - 1 ? lastPositionElapsed : withinCycle);
+            const personSeconds = Math.max(1, config.personSeconds || config.positionSeconds);
+            const personNumber = Math.min(config.capacity, Math.floor(elapsedWithinPosition / personSeconds) + 1);
+            const elapsedWithinPerson = elapsedWithinPosition % personSeconds;
+            phase = `SEDANG WAWANCARA · PUTARAN ${rotation + 1}/${count} · ORANG ${personNumber}/${config.capacity}`;
+            remaining = Math.max(0, personSeconds - elapsedWithinPerson);
+          }
+        }
+      } else {
+        phase = "KONFIGURASI WAKTU BELUM VALID";
+        detail = `Kelompok ${targetSession.group} · MenitPos belum tersedia atau bernilai nol.`;
+        message = "Lengkapi sheet Waktu pada baris AKTIF, khususnya MenitPos.";
+      }
+    } else {
+      message = `Preview Pos Awal — Kelompok ${targetSession.group} (Mulai Pukul ${formatHM(targetSession.start)} WIB)`;
+    }
+
+    fillPositions(participants, count, rotation, config.capacity);
+    if (moving) {
+      // Sorot hanya POS tujuan perpindahan, bukan seluruh meja.
+      const targetPos = Math.min(count, rotation + 2);
+      const targetElement = posElements.find(element => Number(element.dataset.pos) === targetPos);
+      if (targetElement) targetElement.classList.add("is-moving");
+    }
+    renderStatus(phase, remaining, detail, moving);
+    const capacityNote = ` · ${config.capacity} orang/POS · ${formatMMSS(config.personSeconds)} per orang · ${formatMMSS(config.positionSeconds)} per POS`;
+    const posLimitNote = config.requestedCount > posElements.length
+      ? ` · PERINGATAN: Waktu mengatur ${config.requestedCount} POS, tetapi denah fisik hanya menyediakan ${posElements.length} lokasi; tampilkan ${posElements.length} POS pertama.`
+      : "";
+    roomMessage.textContent = `${message}${config.configured ? ` · ${count} POS${capacityNote}` : " · memakai nilai bawaan 10 POS sampai konfigurasi Waktu diterima"}${posLimitNote}`;
+  }
+
+  window.addEventListener("practitioner-data-updated", updateMap);
+  window.addEventListener("operator-timer-state-updated", updateMap);
+  updateMap();
+  window.setInterval(updateMap, 1000);
+})();
+</script>
+
+
+<script type="module">
+/* ===================== FIREBASE MULTI-OPERATOR LOBBY =====================
+   Isi firebaseConfig menggunakan konfigurasi aplikasi Web Firebase.
+   Setiap operator harus memiliki akun Email/Password dan UID yang masuk allowlist.
+*/
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import {
+  getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged,
+  setPersistence, browserSessionPersistence
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+import {
+  getDatabase, ref, onValue, get, set, update, remove, push,
+  runTransaction, onDisconnect, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDgGPSTgTf4p5p0Fdw270xYkE1ycoS850",
+  authDomain: "webresponsi-23.firebaseapp.com",
+  databaseURL: "https://webresponsi-23-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "webresponsi-23",
+  appId: "1:553901835297:web:6a58b11af6c0bb793d0f60"
+};
+
+const $ = id => document.getElementById(id);
+const el = {
+  overlay: $("opLobbyOverlay"), login: $("opLobbyLogin"), room: $("opLobbyRoom"),
+  form: $("opLobbyLoginForm"), name: $("opLoginName"), email: $("opLoginEmail"),
+  password: $("opLoginPassword"), roomCode: $("opRoomCode"), loginButton: $("opLobbyLoginButton"),
+  setupHint: $("opLobbySetupHint"), loginMessage: $("opLobbyLoginMessage"), connection: $("opLobbyConnection"), roomTitle: $("opLobbyRoomTitle"),
+  sessionLabel: $("opLobbySessionLabel"), onlineCount: $("opLobbyOnlineCount"), members: $("opLobbyMembers"),
+  positionSelect: $("opLobbyPositionSelect"),
+  readyCount: $("opLobbyReadyCount"), readyText: $("opLobbyReadyText"), readyButton: $("opLobbyReadyButton"),
+  startButton: $("opLobbyStartButton"), takeoverButton: $("opLobbyTakeoverButton"),
+  leaveButton: $("opLobbyLeaveButton"), message: $("opLobbyMessage"), mini: $("opLobbyMini")
+};
+
+const configured = Object.values(firebaseConfig).every(value =>
+  typeof value === "string" && value.trim() && !value.includes("GANTI_") && !value.includes("<")
+);
+const MAX_OPERATORS = 3;
+let app = null, auth = null, db = null, currentUser = null;
+let roomCode = "", roomPath = "", roomRef = null, roomUnsubscribe = null;
+let connectionUnsubscribe = null, offsetUnsubscribe = null;
+let presenceRef = null, mySeatKey = null, myDisplayName = "", serverOffsetMs = 0;
+let latestRoom = null, currentLeaderUid = null, currentSessionNo = 1;
+let isConnected = false, serverOffsetKnown = false, isJoining = false, loginFlowActive = false, joinedUid = null, completionHandledFor = 0;
+let lastTimerSignature = "", lastMetaSessionNo = null;
+
+function setConnection(text, state = "wait") {
+  el.connection.textContent = text;
+  el.connection.dataset.state = state;
+}
+function message(text, isError = false) {
+  el.message.textContent = text;
+  el.message.style.color = isError ? "var(--err)" : "var(--muted)";
+}
+function loginMessage(text, isError = false) {
+  el.loginMessage.textContent = text;
+  el.loginMessage.style.color = isError ? "var(--err)" : "var(--muted)";
+}
+function cleanRoomCode(value) {
+  return String(value || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 32);
+}
+function onlineFor(presence, uid) {
+  return Boolean(uid && presence && presence[uid] && Object.keys(presence[uid]).length);
+}
+function getSeats(roomData = latestRoom) {
+  const seats = roomData?.seats || {};
+  const presence = roomData?.presence || {};
+  return ["seat1", "seat2", "seat3"].map(key => {
+    const member = seats[key] || null;
+    return { key, member, online: member ? onlineFor(presence, member.uid) : false };
+  });
+}
+function getMySeat(roomData = latestRoom) {
+  return getSeats(roomData).find(item => item.member?.uid === currentUser?.uid) || null;
+}
+function isLeader(roomData = latestRoom) {
+  return Boolean(currentUser && roomData?.meta?.leaderUid === currentUser.uid);
+}
+function activeTimer(roomData = latestRoom) {
+  return roomData?.timer || null;
+}
+function setOverlayVisible(visible) {
+  el.overlay.hidden = !visible;
+  el.mini.hidden = visible || !currentUser;
+}
+function showLogin(error = "") {
+  el.login.hidden = false;
+  el.room.hidden = true;
+  setOverlayVisible(true);
+  if (error) message(error, true);
+}
+function showLobby() {
+  el.login.hidden = true;
+  el.room.hidden = false;
+  setOverlayVisible(true);
+}
+function showRunning() {
+  setOverlayVisible(false);
+  if (currentUser) el.mini.hidden = false;
+}
+function explainFirebaseSetup() {
+  if (!configured) {
+    setConnection("PERLU KONFIGURASI", "empty");
+    loginMessage("Isi konfigurasi Firebase agar lobby multi-perangkat dapat digunakan.", true);
+    el.loginButton.disabled = true;
+    el.setupHint.textContent = "Firebase belum dikonfigurasi. Isi apiKey, authDomain, databaseURL, projectId, dan appId pada objek firebaseConfig di script Firebase paling bawah file index.html. Setelah itu aktifkan Email/Password Authentication dan Realtime Database.";
+  } else {
+    el.loginButton.disabled = false;
+    loginMessage("Masuk menggunakan akun operator yang dibuat oleh admin Firebase.");
+    el.setupHint.textContent = "Gunakan akun Email/Password yang sudah dibuat oleh admin Firebase. Akun tidak dibuat dari halaman ini.";
+  }
+}
+
+async function ensurePresence() {
+  if (!currentUser || !db || !roomPath || !isConnected) return;
+  if (presenceRef) return;
+  const presenceRoot = ref(db, `${roomPath}/presence/${currentUser.uid}`);
+  presenceRef = push(presenceRoot);
+  try {
+    await onDisconnect(presenceRef).remove();
+    await set(presenceRef, { connectedAt: serverTimestamp() });
+    await claimSeat();
+  } catch (error) {
+    console.error(error);
+    setConnection("GAGAL MENCATAT PRESENCE", "empty");
+    message(`Tidak dapat mendaftarkan koneksi: ${error.message}`, true);
+    throw error;
+  }
+}
+
+async function claimSeat() {
+  if (!currentUser || !roomRef) return;
+  const seatsSnapshot = await get(ref(db, `${roomPath}/seats`));
+  const presenceSnapshot = await get(ref(db, `${roomPath}/presence`));
+  const seats = seatsSnapshot.val() || {};
+  const presence = presenceSnapshot.val() || {};
+  const own = Object.entries(seats).find(([, member]) => member?.uid === currentUser.uid);
+  if (own) {
+    mySeatKey = own[0];
+    await update(ref(db, `${roomPath}/seats/${mySeatKey}`), {
+      name: myDisplayName, email: currentUser.email || "", lastSeenAt: serverTimestamp()
+    });
+  } else {
+    const candidates = ["seat1", "seat2", "seat3"];
+    let claimed = false;
+    for (const key of candidates) {
+      const old = seats[key];
+      const isVacant = !old?.uid || !onlineFor(presence, old.uid);
+      if (!isVacant) continue;
+      const seatRef = ref(db, `${roomPath}/seats/${key}`);
+      const result = await runTransaction(seatRef, current => {
+        if (!current || !current.uid || current.uid === currentUser.uid) {
+          return {
+            uid: currentUser.uid, name: myDisplayName, email: currentUser.email || "",
+            joinedAt: current?.joinedAt || Date.now(), lastSeenAt: Date.now(), readySession: 0
+          };
+        }
+        return;
+      }, { applyLocally: false });
+      if (result.committed && result.snapshot.val()?.uid === currentUser.uid) {
+        mySeatKey = key;
+        claimed = true;
+        break;
+      }
+    }
+    if (!claimed) {
+      throw new Error(`Lobby penuh. Maksimal ${MAX_OPERATORS} operator dapat bergabung secara bersamaan.`);
+    }
+  }
+  await claimLeaderIfVacant();
+  await initializeRoomMetaIfLeader();
+}
+
+async function claimLeaderIfVacant() {
+  if (!currentUser || !roomRef) return;
+  const metaSnap = await get(ref(db, `${roomPath}/meta`));
+  const meta = metaSnap.val() || {};
+  if (!meta.leaderUid) {
+    await runTransaction(ref(db, `${roomPath}/meta/leaderUid`), current => current || currentUser.uid, { applyLocally: false });
+    return;
+  }
+  const presenceSnap = await get(ref(db, `${roomPath}/presence/${meta.leaderUid}`));
+  const leaderOnline = Boolean(presenceSnap.val() && Object.keys(presenceSnap.val()).length);
+  if (!leaderOnline && meta.status !== "running") {
+    await runTransaction(ref(db, `${roomPath}/meta/leaderUid`), current => current === meta.leaderUid ? currentUser.uid : current, { applyLocally: false });
+  }
+}
+
+async function initializeRoomMetaIfLeader() {
+  const leader = await get(ref(db, `${roomPath}/meta/leaderUid`));
+  if (leader.val() !== currentUser.uid) return;
+  await Promise.all([
+    runTransaction(ref(db, `${roomPath}/meta/sessionNo`), current => Number(current) > 0 ? current : 1, { applyLocally: false }),
+    runTransaction(ref(db, `${roomPath}/meta/status`), current => current || "lobby", { applyLocally: false })
+  ]);
+}
+
+async function waitForDatabaseConnection(timeoutMs = 15000) {
+  if (isConnected) return;
+  await new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+    const timer = window.setTimeout(() => { unsubscribe(); reject(new Error("Firebase belum terhubung. Periksa internet dan databaseURL.")); }, timeoutMs);
+    unsubscribe = onValue(ref(db, ".info/connected"), snapshot => {
+      if (snapshot.val() === true) {
+        window.clearTimeout(timer);
+        unsubscribe();
+        isConnected = true;
+        resolve();
+      }
+    });
+  });
+}
+
+async function joinLobby(code) {
+  roomCode = cleanRoomCode(code);
+  if (!roomCode) throw new Error("Kode lobby wajib diisi.");
+  roomPath = `operatorRooms/${roomCode}`;
+  roomRef = ref(db, roomPath);
+  await waitForDatabaseConnection();
+  isJoining = true;
+  try { await ensurePresence(); }
+  finally { isJoining = false; }
+  subscribeRoom();
+}
+
+function subscribeRoom() {
+  if (roomUnsubscribe) roomUnsubscribe();
+  roomUnsubscribe = onValue(roomRef, snapshot => {
+    latestRoom = snapshot.val() || {};
+    handleRoomUpdate();
+  }, error => {
+    console.error(error);
+    setConnection("AKSES DATABASE DITOLAK", "empty");
+    message(`Firebase menolak akses: ${error.message}. Periksa UID operator pada operatorAllowlist dan Security Rules.`, true);
+  });
+}
+
+function syncLobbyPositionOptions() {
+  const source = $("opPositionSelect");
+  if (!source || !el.positionSelect) return;
+  const currentValue = source.value;
+  el.positionSelect.replaceChildren();
+  [...source.options].forEach(option => {
+    const copy = document.createElement("option");
+    copy.value = option.value;
+    copy.textContent = option.textContent;
+    copy.disabled = option.disabled;
+    el.positionSelect.appendChild(copy);
+  });
+  el.positionSelect.value = currentValue;
+  const leader = isLeader();
+  const running = (latestRoom?.meta?.status || "lobby") === "running";
+  el.positionSelect.disabled = !leader || running || source.disabled;
+}
+
+function renderMembers() {
+  const meta = latestRoom?.meta || {};
+  const sessionNo = Number(meta.sessionNo) || 1;
+  const leaderUid = meta.leaderUid || "";
+  const seats = getSeats();
+  const online = seats.filter(item => item.member && item.online);
+  const readyMembers = online.filter(item => item.member.uid === leaderUid || Number(item.member.readySession) === sessionNo);
+  el.onlineCount.textContent = `${online.length}/3`;
+  el.readyCount.textContent = `${readyMembers.length}/${online.length} SIAP`;
+  el.readyText.textContent = online.length === 1
+    ? "Kamu sendiri di lobby. Leader boleh langsung memulai."
+    : (readyMembers.length === online.length ? "Semua operator online sudah siap." : "Tunggu anggota lain menekan tombol Ready.");
+  el.roomTitle.textContent = roomCode;
+  el.sessionLabel.textContent = `Sesi ${sessionNo} · ${meta.status === "running" ? "Berlangsung" : "Menunggu persiapan"}`;
+
+  el.members.replaceChildren();
+  seats.forEach(({ key, member, online: isOnline }, index) => {
+    const card = document.createElement("div");
+    card.className = `op-lobby-member${member?.uid === leaderUid ? " is-leader" : ""}${!member ? " is-empty" : ""}`;
+    const top = document.createElement("div"); top.className = "op-lobby-member-top";
+    const seat = document.createElement("span"); seat.className = "op-lobby-seat"; seat.textContent = `SLOT ${index + 1}`;
+    const role = document.createElement("span"); role.className = "op-lobby-role";
+    role.textContent = !member ? "TERSEDIA" : (member.uid === leaderUid ? "LEADER" : "ANGGOTA");
+    top.append(seat, role);
+    const name = document.createElement("div"); name.className = "op-lobby-member-name";
+    name.textContent = member ? member.name || "Operator" : "Menunggu operator";
+    const status = document.createElement("div"); status.className = "op-lobby-member-status";
+    if (!member) status.textContent = "Slot kosong";
+    else if (!isOnline) status.textContent = "Terputus · slot dapat diambil";
+    else if (member.uid === leaderUid) { status.textContent = "Terhubung · otomatis siap"; status.classList.add("ready"); }
+    else if (Number(member.readySession) === sessionNo) { status.textContent = "Terhubung · READY"; status.classList.add("ready"); }
+    else status.textContent = "Terhubung · BELUM READY";
+    card.append(top, name, status);
+    el.members.appendChild(card);
+  });
+
+  const mine = getMySeat();
+  const mineIsLeader = isLeader();
+  const mineReady = mineIsLeader || Number(mine?.member?.readySession) === sessionNo;
+  const allReady = online.length > 0 && online.every(item => item.member.uid === leaderUid || Number(item.member.readySession) === sessionNo);
+  el.readyButton.hidden = mineIsLeader || meta.status === "running" || !mine;
+  el.readyButton.textContent = mineReady ? "Batal Ready" : "Saya Siap";
+  el.readyButton.classList.toggle("is-ready", mineReady && !mineIsLeader);
+  el.startButton.hidden = !mineIsLeader || meta.status === "running";
+  el.startButton.textContent = `Mulai Sesi ${sessionNo}`;
+  el.startButton.disabled = !allReady || !serverOffsetKnown || !window.OperatorTimer?.hasSelectedPosition();
+  syncLobbyPositionOptions();
+  el.takeoverButton.hidden = mineIsLeader || !mine || onlineFor(latestRoom?.presence || {}, leaderUid);
+  el.leaveButton.disabled = meta.status === "running";
+  el.mini.textContent = `LOBBY · ${online.length}/3 · SESI ${sessionNo}`;
+  if (!mine) message("Akun ini belum memiliki slot aktif di lobby. Coba muat ulang atau masuk kembali.", true);
+  else if (mineIsLeader && !allReady) message("Kamu adalah Leader. Menunggu semua anggota yang online menekan Ready.");
+  else if (allReady && mineIsLeader) message("Semua operator siap. Pilih konfigurasi pos jika belum dipilih, lalu mulai sesi.");
+  else if (!mineIsLeader && !mineReady) message("Tekan Saya Siap setelah siap bertugas. Leader dapat memulai setelah semua anggota Ready.");
+  else message("Menunggu Leader memulai sesi.");
+}
+
+function handleRoomUpdate() {
+  const meta = latestRoom?.meta || {};
+  const sessionNo = Number(meta.sessionNo) || 1;
+  const onlineCount = getSeats().filter(item => item.member && item.online).length;
+  setConnection(isConnected ? `REALTIME TERHUBUNG · ${onlineCount}/3` : "MENGHUBUNGKAN…", isConnected ? "ready" : "wait");
+  renderMembers();
+
+  const leader = isLeader();
+  window.OperatorTimer?.setCloudRole(leader);
+  window.OperatorTimer?.setCloudSessionActive((meta.status || "lobby") === "running");
+
+  const timer = activeTimer();
+  const timerData = timer ? {
+    ...timer,
+    sessionNo,
+    localDeadline: timer.phaseEndsAt ? Number(timer.phaseEndsAt) - serverOffsetMs : 0,
+    localTransitionEndsAt: timer.transitionEndsAt ? Number(timer.transitionEndsAt) - serverOffsetMs : 0
+  } : null;
+  if (timerData && !leader) {
+    window.__operatorTimerLocalLeaderOwnsTimer = false;
+    window.OperatorTimer?.applyRemoteState(timerData);
+  } else if (timerData && leader && !window.__operatorTimerLocalLeaderOwnsTimer) {
+    // Reopening the page or taking over leadership adopts the shared server deadline.
+    window.OperatorTimer?.applyRemoteState(timerData);
+    window.__operatorTimerLocalLeaderOwnsTimer = true;
+  }
+
+  const status = meta.status || "lobby";
+  const leaderOnline = onlineFor(latestRoom?.presence || {}, meta.leaderUid);
+  if (status === "running" && leaderOnline) showRunning();
+  else {
+    showLobby();
+    if (status === "running" && !leaderOnline) {
+      message("Leader terputus. Timer tetap mengikuti deadline bersama, tetapi kontrol terkunci sampai anggota mengambil alih kepemimpinan.", true);
+    }
+  }
+
+  if (lastMetaSessionNo !== null && sessionNo !== lastMetaSessionNo && status === "lobby") {
+    window.OperatorTimer?.resetForCloudSession();
+  }
+  lastMetaSessionNo = sessionNo;
+
+  if (leader && status === "running" && timer?.completed && completionHandledFor !== sessionNo) {
+    completionHandledFor = sessionNo;
+    completeCurrentSession(sessionNo).catch(error => {
+      console.error(error); message(`Sesi selesai, tetapi Ready ulang gagal disiapkan: ${error.message}`, true);
+    });
+  }
+
+  if (meta.positionSourceIndex !== undefined && meta.positionSourceIndex !== null) {
+    const selected = window.OperatorTimer?.getSelectedSourceIndex?.();
+    if (String(selected) !== String(meta.positionSourceIndex)) {
+      window.OperatorTimer?.selectPosition?.(meta.positionSourceIndex);
+      renderMembers();
+    }
+  }
+}
+
+async function completeCurrentSession(sessionNo) {
+  if (!isLeader() || !roomRef) return;
+  const seats = getSeats();
+  const updates = {};
+  seats.forEach(item => { if (item.member) updates[`seats/${item.key}/readySession`] = 0; });
+  if (Object.keys(updates).length) await update(roomRef, updates);
+  await update(ref(db, `${roomPath}/meta`), {
+    sessionNo: sessionNo + 1,
+    status: "lobby",
+    lastCompletedAt: serverTimestamp()
+  });
+  await remove(ref(db, `${roomPath}/timer`));
+  message(`Sesi ${sessionNo} selesai. Semua operator perlu Ready kembali untuk sesi ${sessionNo + 1}.`);
+}
+
+async function toggleReady() {
+  if (!currentUser || !mySeatKey || !latestRoom) return;
+  if ((latestRoom.meta?.status || "lobby") === "running") return;
+  const seat = latestRoom.seats?.[mySeatKey];
+  if (!seat || seat.uid !== currentUser.uid) return;
+  const sessionNo = Number(latestRoom.meta?.sessionNo) || 1;
+  const isReady = Number(seat.readySession) === sessionNo;
+  await update(ref(db, `${roomPath}/seats/${mySeatKey}`), {
+    readySession: isReady ? 0 : sessionNo,
+    readyAt: isReady ? null : serverTimestamp()
+  });
+}
+
+async function startLobbySession() {
+  if (!isLeader() || !latestRoom) return;
+  if (!window.OperatorTimer?.hasSelectedPosition()) {
+    message("Pilih konfigurasi pos aktif pada dropdown Timer terlebih dahulu.", true);
+    return;
+  }
+  const current = latestRoom;
+  const sessionNo = Number(current.meta?.sessionNo) || 1;
+  const leaderUid = current.meta?.leaderUid;
+  const online = getSeats(current).filter(item => item.member && item.online);
+  const allReady = online.length > 0 && online.every(item => item.member.uid === leaderUid || Number(item.member.readySession) === sessionNo);
+  if (!allReady) {
+    message("Belum semua operator online menekan Ready.", true);
+    return;
+  }
+  if (!serverOffsetKnown) {
+    message("Sedang mengkalibrasi jam Firebase. Coba lagi sebentar.", true);
+    return;
+  }
+  const selectedIndex = window.OperatorTimer.getSelectedSourceIndex();
+  try {
+    await update(ref(db, `${roomPath}/meta`), {
+      status: "running",
+      positionSourceIndex: selectedIndex,
+      startedAt: serverTimestamp()
+    });
+    window.OperatorTimer.unlockAudio();
+    const started = window.OperatorTimer.startFromLobby();
+    window.__operatorTimerLocalLeaderOwnsTimer = Boolean(started);
+    if (!started) {
+      await update(ref(db, `${roomPath}/meta`), { status: "lobby" });
+      throw new Error("Timer belum dapat dimulai. Pastikan konfigurasi Waktu valid.");
+    }
+  } catch (error) {
+    console.error(error);
+    message(error.message || "Gagal memulai sesi.", true);
+  }
+}
+
+async function takeOverLeadership() {
+  if (!currentUser || !roomRef || !latestRoom) return;
+  const oldLeader = latestRoom.meta?.leaderUid;
+  const oldOnline = onlineFor(latestRoom.presence || {}, oldLeader);
+  if (oldOnline) { message("Leader masih terhubung. Pengambilalihan belum diizinkan.", true); return; }
+  const result = await runTransaction(ref(db, `${roomPath}/meta/leaderUid`), current => {
+    if (!current || current === oldLeader) return currentUser.uid;
+    return current;
+  }, { applyLocally: false });
+  if (result.committed && result.snapshot.val() === currentUser.uid) {
+    window.__operatorTimerLocalLeaderOwnsTimer = false;
+    window.OperatorTimer?.setCloudRole(true);
+    const timer = latestRoom.timer;
+    if (timer) window.OperatorTimer?.applyRemoteState({
+      ...timer, sessionNo: Number(latestRoom.meta?.sessionNo) || 1,
+      localDeadline: timer.phaseEndsAt ? Number(timer.phaseEndsAt) - serverOffsetMs : 0,
+      localTransitionEndsAt: timer.transitionEndsAt ? Number(timer.transitionEndsAt) - serverOffsetMs : 0
+    });
+    window.__operatorTimerLocalLeaderOwnsTimer = true;
+    message("Kamu sekarang menjadi Leader. Timer bersama tetap menggunakan deadline yang tersimpan di Firebase.");
+  } else message("Leader belum dapat diambil alih. Coba lagi setelah status koneksi diperbarui.", true);
+}
+
+async function leaveLobby() {
+  if (!currentUser || !roomPath || !mySeatKey) return;
+  if ((latestRoom?.meta?.status || "lobby") === "running") {
+    message("Sesi sedang berjalan. Pause atau selesaikan sesi sebelum keluar dari lobby.", true);
+    return;
+  }
+  if (isLeader()) {
+    await update(ref(db, `${roomPath}/meta`), { leaderUid: null });
+  }
+  await remove(ref(db, `${roomPath}/seats/${mySeatKey}`));
+  if (presenceRef) { try { await remove(presenceRef); } catch {} presenceRef = null; }
+  if (roomUnsubscribe) { roomUnsubscribe(); roomUnsubscribe = null; }
+  mySeatKey = null; latestRoom = null; roomRef = null; roomPath = ""; roomCode = ""; joinedUid = null;
+  await signOut(auth);
+  showLogin();
+  setConnection("KELUAR DARI LOBBY", "wait");
+  window.OperatorTimer?.setCloudRole(false);
+}
+
+async function handleLogin(event) {
+  event.preventDefault();
+  if (!configured) return;
+  const name = el.name.value.trim();
+  const email = el.email.value.trim().toLowerCase();
+  const password = el.password.value;
+  const code = cleanRoomCode(el.roomCode.value);
+  if (!name || !email || password.length < 6 || !code) {
+    message("Lengkapi nama, email, password minimal 6 karakter, dan kode lobby.", true);
+    return;
+  }
+  myDisplayName = name;
+  roomCode = code;
+  sessionStorage.setItem("operatorDisplayName", name);
+  sessionStorage.setItem("operatorRoomCode", code);
+  el.loginButton.disabled = true;
+  el.loginButton.textContent = "Menghubungkan…";
+  loginFlowActive = true;
+  try {
+    const credential = await signInWithEmailAndPassword(auth, email, password);
+    currentUser = credential.user;
+    await joinLobby(code);
+    joinedUid = currentUser.uid;
+    window.OperatorTimer?.unlockAudio();
+    loginMessage("Berhasil bergabung. Memuat status lobby…");
+  } catch (error) {
+    console.error(error);
+    if (error.code === "PERMISSION_DENIED" || error.code === "database/permission-denied") {
+      message("Akses database ditolak. Pastikan UID akun ini terdaftar pada operatorAllowlist dan Rules sudah diterapkan.", true);
+    } else message(error.message || "Login atau bergabung ke lobby gagal.", true);
+    loginMessage(error.message || "Login atau bergabung ke lobby gagal.", true);
+    if (presenceRef) { try { await remove(presenceRef); } catch {} presenceRef = null; }
+    if (auth && auth.currentUser) { try { await signOut(auth); } catch {} }
+    currentUser = null;
+    joinedUid = null;
+    setConnection("GAGAL MASUK", "empty");
+  } finally {
+    loginFlowActive = false;
+    el.loginButton.disabled = !configured;
+    el.loginButton.textContent = "Masuk & Bergabung";
+  }
+}
+
+async function initFirebase() {
+  if (!configured) { explainFirebaseSetup(); return; }
+  try {
+    app = initializeApp(firebaseConfig);
+    auth = getAuth(app);
+    db = getDatabase(app);
+    await setPersistence(auth, browserSessionPersistence);
+    offsetUnsubscribe = onValue(ref(db, ".info/serverTimeOffset"), snapshot => {
+      serverOffsetMs = Number(snapshot.val()) || 0;
+      serverOffsetKnown = true;
+      if (latestRoom) renderMembers();
+    });
+    connectionUnsubscribe = onValue(ref(db, ".info/connected"), async snapshot => {
+      isConnected = snapshot.val() === true;
+      if (!isConnected) {
+        setConnection("KONEKSI FIREBASE TERPUTUS", "empty");
+        presenceRef = null;
+        return;
+      }
+      setConnection("FIREBASE TERHUBUNG", "ready");
+      if (currentUser && roomPath && !isJoining) {
+        isJoining = true;
+        try { await ensurePresence(); } catch (error) { message(error.message, true); }
+        finally { isJoining = false; }
+      }
+    });
+    onAuthStateChanged(auth, async user => {
+      currentUser = user;
+      if (!user) { joinedUid = null; showLogin(); return; }
+      myDisplayName = sessionStorage.getItem("operatorDisplayName") || user.email || "Operator";
+      const savedCode = sessionStorage.getItem("operatorRoomCode");
+      if (savedCode && !roomRef && !loginFlowActive && joinedUid !== user.uid) {
+        try { await joinLobby(savedCode); joinedUid = user.uid; }
+        catch (error) { showLogin(error.message); loginMessage(error.message, true); }
+      }
+    });
+    explainFirebaseSetup();
+  } catch (error) {
+    console.error(error);
+    setConnection("INISIALISASI FIREBASE GAGAL", "empty");
+    el.setupHint.textContent = `Inisialisasi Firebase gagal: ${error.message}`;
+  }
+}
+
+el.form.addEventListener("submit", handleLogin);
+el.positionSelect.addEventListener("change", event => {
+  if (!isLeader() || (latestRoom?.meta?.status || "lobby") === "running") return;
+  window.OperatorTimer?.selectPosition(event.target.value);
+  el.positionSelect.value = event.target.value;
+});
+window.addEventListener("operator-waktu-list-updated", syncLobbyPositionOptions);
+el.readyButton.addEventListener("click", () => toggleReady().catch(error => message(error.message, true)));
+el.startButton.addEventListener("click", startLobbySession);
+el.takeoverButton.addEventListener("click", () => takeOverLeadership().catch(error => message(error.message, true)));
+el.leaveButton.addEventListener("click", () => leaveLobby().catch(error => message(error.message, true)));
+
+window.addEventListener("operator-view-opened", () => {
+  if (!currentUser || (latestRoom?.meta?.status || "lobby") !== "running") setOverlayVisible(true);
+});
+window.addEventListener("operator-position-selected", async event => {
+  if (!currentUser || !roomRef || !isLeader() || (latestRoom?.meta?.status || "lobby") === "running") return;
+  const index = event.detail?.sourceIndex;
+  if (index === null || index === undefined) return;
+  try { await update(ref(db, `${roomPath}/meta`), { positionSourceIndex: index }); }
+  catch (error) { message(`Pilihan pos tidak tersinkron: ${error.message}`, true); }
+});
+
+window.addEventListener("operator-timer-state-updated", async event => {
+  if (window.__applyingOperatorRemoteState) return;
+  if (!currentUser || !roomRef || !isLeader() || !latestRoom || (latestRoom.meta?.status || "lobby") !== "running") return;
+  const snap = event.detail;
+  window.__operatorTimerLocalLeaderOwnsTimer = true;
+  const signature = [Number(latestRoom.meta?.sessionNo) || 1, snap.selectedSourceIndex, snap.stepIndex,
+    snap.running, snap.engaged, snap.completed, snap.transitioning, snap.deadline, snap.transitionEndsAt].join("|");
+  if (signature === lastTimerSignature) return;
+  lastTimerSignature = signature;
+  const timerPayload = {
+    selectedSourceIndex: snap.selectedSourceIndex,
+    sessionName: snap.sessionName,
+    stepIndex: snap.stepIndex,
+    stepKind: snap.stepKind,
+    stepTitle: snap.stepTitle,
+    stepDetail: snap.stepDetail,
+    positionNumber: snap.positionNumber,
+    running: snap.running,
+    engaged: snap.engaged,
+    paused: snap.paused,
+    transitioning: snap.transitioning,
+    completed: snap.completed,
+    remaining: snap.remaining,
+    phaseEndsAt: snap.deadline ? snap.deadline + serverOffsetMs : 0,
+    transitionEndsAt: snap.transitionEndsAt ? snap.transitionEndsAt + serverOffsetMs : 0,
+    totalDuration: snap.totalDuration,
+    revision: Date.now()
+  };
+  try {
+    await set(ref(db, `${roomPath}/timer`), timerPayload);
+    if (snap.completed) {
+      const sessionNo = Number(latestRoom.meta?.sessionNo) || 1;
+      if (completionHandledFor !== sessionNo) {
+        completionHandledFor = sessionNo;
+        await completeCurrentSession(sessionNo);
+      }
+    }
+  } catch (error) {
+    console.error(error);
+    message(`Timer berjalan lokal, tetapi sinkronisasi Firebase gagal: ${error.message}`, true);
+  }
+});
+
+if (configured) initFirebase();
+else explainFirebaseSetup();
+</script>
+
+</body>
+</html>
