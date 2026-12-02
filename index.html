@@ -761,6 +761,9 @@ body{overscroll-behavior:none}
 }
 @media(max-width:520px){.op-lobby-login form{grid-template-columns:1fr}.op-lobby-login form button{grid-column:auto;width:100%}.op-lobby-room-top{align-items:flex-start}.op-lobby-room-top h3{font-size:1rem}}
 
+
+#opNextPos{border-color:rgba(7,60,94,.42);color:var(--accent);font-weight:800}
+#opNextPos:not(:disabled):hover{background:#EAEFEF}
 </style>
 </head>
 <body>
@@ -894,6 +897,7 @@ body{overscroll-behavior:none}
           <button id="opStartPause" type="button" disabled>Start</button>
           <button id="opPrev" type="button" disabled>Prev Step</button>
           <button id="opNext" type="button" disabled>Next Step</button>
+          <button id="opNextPos" type="button" disabled title="Lewati sisa fase pada POS ini dan lanjut ke POS berikutnya">Next Pos</button>
           <button id="opRestart" type="button" disabled>Restart Step</button>
           <button id="opReset" type="button" disabled>Reset Sesi</button>
           <button id="opTestSound" type="button">Tes Semua Suara Bel</button>
@@ -985,7 +989,7 @@ body{overscroll-behavior:none}
 const CONFIG = {
   spreadsheetId: "1tF1EPZdTHJwPqVwD8yy9spshRPazU2TdxcYGQ0wsoMA",
   // Opsional: URL Web App Apps Script (lihat apps-script.gs). Kosong = baca langsung via Google Sheets.
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbwlfJfdqYGdj7tkzq2hLLt7DBOPXILRSqHQ7fNJyuon6wDFP_GS-J1iSuPdx6EH5-m5ig/exec",
+  appsScriptUrl: "https://script.google.com/macros/s/AKfycbzmnXOUBgijKDLvltllGDH7e-0d9xA660zLGnBE_D88QKFQ2HU-3yK1V8CfnZy03Z9O7g/exec",
   syncIntervalMs: 20000,
   timeZone: "Asia/Jakarta"
 };
@@ -1362,6 +1366,7 @@ App.init();
     startPause: $("opStartPause"),
     prev: $("opPrev"),
     next: $("opNext"),
+    nextPos: $("opNextPos"),
     restart: $("opRestart"),
     reset: $("opReset"),
     testSound: $("opTestSound")
@@ -1533,6 +1538,12 @@ App.init();
     elements.startPause.textContent = state.running ? "Pause" : "Start";
     elements.prev.disabled = !hasSteps || state.stepIndex <= 0 || state.running || !canControl;
     elements.next.disabled = !hasSteps || state.stepIndex >= state.steps.length - 1 || state.running || !canControl;
+    const currentStep = getCurrentStep();
+    const currentPosition = currentStep && Number(currentStep.positionNumber);
+    const nextPositionExists = hasSteps && Number.isFinite(currentPosition) &&
+      state.steps.some((step, index) => index > state.stepIndex &&
+        step.kind === "position" && Number(step.positionNumber) > currentPosition);
+    elements.nextPos.disabled = !hasSteps || !nextPositionExists || !canControl;
     elements.restart.disabled = !hasSteps || state.running || !canControl;
     elements.reset.disabled = !hasSteps || !canControl;
   }
@@ -2028,6 +2039,29 @@ App.init();
     goToStep(state.stepIndex + 1);
   }
 
+  // Melompat ke awal POS berikutnya (orang pertama), melewati sisa orang
+  // pada POS aktif dan fase moving. Timer dijeda oleh goToStep().
+  function nextPosition() {
+    const currentStep = getCurrentStep();
+    if (!currentStep || !Number.isFinite(Number(currentStep.positionNumber))) return;
+
+    const currentPosition = Number(currentStep.positionNumber);
+    const targetIndex = state.steps.findIndex((step, index) =>
+      index > state.stepIndex &&
+      step.kind === "position" &&
+      Number(step.positionNumber) > currentPosition
+    );
+
+    if (targetIndex < 0) {
+      setNotice("Tidak ada POS berikutnya. Sesi sudah berada di POS terakhir.");
+      return;
+    }
+
+    const target = state.steps[targetIndex];
+    goToStep(targetIndex);
+    setNotice(`Dilewati ke POS ${target.positionNumber}. Timer dijeda; tekan Start untuk melanjutkan.`);
+  }
+
   function previousStep() {
     if (state.stepIndex <= 0) return;
     goToStep(state.stepIndex - 1);
@@ -2208,17 +2242,18 @@ App.init();
   }
 
   window.OperatorTimer = {
-    setCloudRole,
-    setCloudSessionActive,
-    applyRemoteState,
-    resetForCloudSession,
-    startFromLobby,
-    unlockAudio,
-    hasSelectedPosition,
-    getSelectedSourceIndex: () => state.selectedSourceIndex,
-    getSessionName: () => state.sessionName,
-    setNotice
-  };
+  setCloudRole,
+  setCloudSessionActive,
+  applyRemoteState,
+  resetForCloudSession,
+  startFromLobby,
+  unlockAudio,
+  hasSelectedPosition,
+  selectPosition,
+  getSelectedSourceIndex: () => state.selectedSourceIndex,
+  getSessionName: () => state.sessionName,
+  setNotice
+};
 
   elements.toOperator.addEventListener("click", () => setView("operator"));
   elements.toPractitioner.addEventListener("click", () => setView("practitioner"));
@@ -2226,6 +2261,7 @@ App.init();
   elements.startPause.addEventListener("click", () => state.running ? pauseTimer() : startTimer());
   elements.prev.addEventListener("click", previousStep);
   elements.next.addEventListener("click", nextStep);
+  elements.nextPos.addEventListener("click", nextPosition);
   elements.restart.addEventListener("click", restartStep);
   elements.reset.addEventListener("click", resetSession);
   elements.testSound.addEventListener("click", async () => {
@@ -2599,11 +2635,14 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyDgGPSTgTf4p5p0Fdw270xYkE1ycoS850",
+  apiKey: "AIzaSyDGgPSTgTf4p5FpOFdw27OxYkE1ycoS850",
   authDomain: "webresponsi-23.firebaseapp.com",
   databaseURL: "https://webresponsi-23-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "webresponsi-23",
-  appId: "1:553901835297:web:6a58b11af6c0bb793d0f60"
+  storageBucket: "webresponsi-23.firebasestorage.app",
+  messagingSenderId: "553901835297",
+  appId: "1:553901835297:web:6a58b11af6c0bb793d0f60",
+  measurementId: "G-336GZ7WR4Z"
 };
 
 const $ = id => document.getElementById(id);
@@ -2825,8 +2864,13 @@ function subscribeRoom() {
 function syncLobbyPositionOptions() {
   const source = $("opPositionSelect");
   if (!source || !el.positionSelect) return;
+
+  // Simpan pilihan timer internal
   const currentValue = source.value;
+
+  // Salin seluruh pilihan timer ke dropdown lobby
   el.positionSelect.replaceChildren();
+
   [...source.options].forEach(option => {
     const copy = document.createElement("option");
     copy.value = option.value;
@@ -2834,9 +2878,14 @@ function syncLobbyPositionOptions() {
     copy.disabled = option.disabled;
     el.positionSelect.appendChild(copy);
   });
+
+  // Pulihkan pilihan yang sudah aktif
   el.positionSelect.value = currentValue;
+
+  // Atur hak akses dropdown
   const leader = isLeader();
   const running = (latestRoom?.meta?.status || "lobby") === "running";
+
   el.positionSelect.disabled = !leader || running || source.disabled;
 }
 
